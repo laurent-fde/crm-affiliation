@@ -17,7 +17,7 @@ Forfaits : aucun. Chaque story est chiffrée à la grille, la fondation sur sa p
 
 | Story | Complexité | Jours-homme sans IA | Jours-homme avec IA |
 |---|---|---|---|
-| Fondation | hors grille | 3 (architecture et ADR, setup Next/Supabase ou équivalent, CI, design system) | 1 (générateurs officiels et `/ztp-architect`, `/ztp-design-system` : le temps humain est la validation) |
+| Fondation | hors grille | 3 = architecture et ADR 0,5 + setup du projet, authentification et environnements 1 + CI, lint et tests 0,5 + design system en clair et sombre 1 | 1 = générateurs officiels via `/ztp-architect` et `/ztp-design-system` ; le temps humain est le choix de la stack, la validation de la direction visuelle et la vérification de la fondation |
 | s01-admin-sign-in | 2 | 1 | 0,5 |
 | s02-manage-domains | 2 | 1 | 0,5 |
 | s03-invite-users | 3 | 2 | 0,75 |
@@ -42,7 +42,7 @@ Vérification à la main :
 
 TJM : 500 €. Sans IA : 40 j × 500 € = 20 000 €. Avec IA : 15,5 j × 500 € = 7 750 €.
 
-Prix client : 15 000 € HT au forfait · placé aux trois quarts de l'écart : le client paie 25 % de moins qu'un dev solo pour le même livrable, et la marge (7 250 € au-dessus du temps réel) couvre le risque des cinq stories notées 4, qui dépendent toutes de services externes ou de la sécurité.
+Prix client : 15 000 € HT au forfait · placé à 59 % de l'écart entre les deux totaux ((15 000 − 7 750) ÷ (20 000 − 7 750)) : le client paie 25 % de moins qu'un dev solo pour le même livrable, et la marge (7 250 € au-dessus du temps réel) couvre le risque des cinq stories notées 4, qui dépendent toutes de services externes ou de la sécurité.
 
 Recalcul à l'aveugle (jours-homme sans IA) : 37 j sur les 16 stories, par un sous-agent en contexte neuf (grille seule, sans chiffrage.md ni devis.md) · total comparable (16 stories, hors fondation) : 37 j · écart : 0 %. Ligne par ligne, les 16 valeurs sont identiques.
 

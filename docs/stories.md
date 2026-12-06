@@ -123,7 +123,7 @@ Source: docs/prd.md
 - [ ] AC6 — Un utilisateur désactivé qui réinitialise son mot de passe (parcours de s04) ne peut toujours pas se connecter.
 
 ### Dependencies
-s03-invite-users.
+s03-invite-users, s04-password-reset (AC6 utilise son parcours).
 
 ### Agentic notes
 - **Risque (complexité 4)** : brique AuthZ. Cette story porte deux features du PRD notées 4 (les 3 rôles et la délégation à l'admin de domaine) : c'est ici que la matrice des droits des trois rôles est complétée, à partir de la base posée par s03 AC6. Chaque droit est vérifié côté serveur, jamais seulement en masquant un bouton. AC3 et AC4 se testent en appelant directement le serveur.

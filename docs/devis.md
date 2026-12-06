@@ -28,7 +28,7 @@
 | Total | 16 stories + fondation | 40 |
 
 Montant : 15 000 € HT, forfait au livrable. La référence est de 40 jours-homme à 500 € (20 000 €) pour un développeur seul.
-Délai : mise en production visée avant le 25/12/2026. Le temps de réalisation estimé est de 15,5 jours ouvrés, pour 14 jours ouvrés disponibles à partir du 07/12 : l'échéance est tendue.
+Délai : mise en production visée avant le 25/12/2026. Le temps de réalisation estimé est de 15,5 jours-homme avec IA (une personne à plein temps), pour 14 jours ouvrés disponibles à partir du 07/12 : l'échéance est tendue.
 
 Non compris dans le montant : les abonnements aux services (hébergement, base de données, vérification d'emails, envoi des emails transactionnels, Smartlead), plafonnés à 100 € par mois par le PRD.
 
@@ -41,9 +41,11 @@ Non compris dans le montant : les abonnements aux services (hébergement, base d
 - Inscription publique : un compte n'existe que sur invitation.
 - Suppression de domaines.
 - Saisie manuelle de contacts un par un : uniquement par import CSV.
+- Édition de la qualité ou du statut email par email dans l'interface : la correction passe par l'import CSV de mise à jour.
 - Suivi des commissions et des paiements d'affiliation.
 - Rapports avancés (graphiques dans le temps, exports PDF).
 - Application mobile.
+- Plusieurs entreprises clientes sur la même instance : un seul business.
 - Conformité RGPD : volontairement ignorée pour la V1, par décision du porteur (risque accepté).
 
 ## Le résultat attendu
