@@ -14,5 +14,7 @@ Ordre de livraison (dépendances de `docs/stories.md`) :
 - Ensuite : s06 → s07 → s08 → s09, puis s13, s15, s16.
 
 ## Lots supplémentaires (optionnels)
-Lot 2 · Tags et corrections : s10-manage-tags, s11-tag-contacts, s12-csv-update-import
-Lot 3 · Supervision : s14-webhook-log
+Lot 2 · Smartlead avancé : s14-webhook-log, s17-smartlead-config, s18-smartlead-engagement, s19-smartlead-campaigns, s20-contact-message-history, s22-suppression-list
+Lot 3 · Sources et volumes : s21-generic-webhook, s23-background-import
+Lot 4 · Tags et corrections : s10-manage-tags, s11-tag-contacts, s12-csv-update-import
+Lot 5 · Pilotage : s24-realtime-dashboard, s25-counter-history

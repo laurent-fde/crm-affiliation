@@ -12,7 +12,7 @@
 |---|---|---|
 | Fondation : architecture, setup, CI, design system | — | 3 |
 | Connexion et déconnexion (AuthN) | s01 | 1 |
-| Gestion des domaines | s02 | 1 |
+| Gestion des domaines, avec un code fixe | s02 | 1 |
 | Invitation par email et mot de passe oublié | s03, s04 | 4 |
 | 3 rôles et gestion des users par l'admin de domaine (AuthZ) | s05 | 4 |
 | Cloisonnement multi-tenant | s06 | 4 |
@@ -25,17 +25,26 @@
 | Journal des webhooks | s14 | 2 |
 | Envoi de contacts vers une campagne Smartlead | s15 | 4 |
 | Dashboard de compteurs | s16 | 1 |
-| Total | 16 stories + fondation | 40 |
+| Configuration Smartlead par domaine | s17 | 2 |
+| Réponses, bounces et désinscriptions Smartlead | s18 | 4 |
+| Campagnes Smartlead dans le CRM | s19 | 4 |
+| Historique des échanges sur la fiche contact | s20 | 2 |
+| Webhooks d'une source générique | s21 | 4 |
+| Liste de suppression par domaine | s22 | 4 |
+| Gros imports CSV en arrière-plan | s23 | 4 |
+| Dashboard en temps réel | s24 | 4 |
+| Historique hebdomadaire des compteurs | s25 | 2 |
+| Total | 25 stories + fondation | 70 |
 
-Montant : 15 000 € HT, forfait au livrable. La référence est de 40 jours-homme à 500 € (20 000 €) pour un développeur seul.
-Délai : mise en production visée avant le 25/12/2026. Le temps de réalisation estimé est de 15,5 jours-homme avec IA (une personne à plein temps), pour 14 jours ouvrés disponibles à partir du 07/12 : l'échéance est tendue.
+Montant : 26 000 € HT, forfait au livrable. La référence est de 70 jours-homme à 500 € (35 000 €) pour un développeur seul.
+Délai : mise en production visée avant le 25/12/2026. Le temps de réalisation estimé est de 26,75 jours-homme avec IA (une personne à plein temps), pour 14 jours ouvrés disponibles à partir du 07/12 : l'échéance est maintenue par le porteur, en risque assumé.
 
 Non compris dans le montant : les abonnements aux services (hébergement, base de données, vérification d'emails, envoi des emails transactionnels, Smartlead), plafonnés à 100 € par mois par le PRD.
 
 ## Ce qui est exclu
 
 - Envoi d'emails depuis l'outil : c'est le rôle de Smartlead.
-- Autres sources de webhooks que Smartlead.
+- Connecteurs dédiés à d'autres outils (Instantly, Lemlist…) : la source générique de webhooks les couvre.
 - Export CSV.
 - Rôles fins et permissions personnalisées au-delà des 3 rôles.
 - Inscription publique : un compte n'existe que sur invitation.
@@ -43,14 +52,15 @@ Non compris dans le montant : les abonnements aux services (hébergement, base d
 - Saisie manuelle de contacts un par un : uniquement par import CSV.
 - Édition de la qualité ou du statut email par email dans l'interface : la correction passe par l'import CSV de mise à jour.
 - Suivi des commissions et des paiements d'affiliation.
-- Rapports avancés (graphiques dans le temps, exports PDF).
+- Rapports avancés (exports PDF, analyses croisées) : seul l'historique hebdomadaire des compteurs est inclus.
+- Comptes Smartlead gérés par les admins de domaine : l'admin central configure tout.
 - Application mobile.
 - Plusieurs entreprises clientes sur la même instance : un seul business.
 - Conformité RGPD : volontairement ignorée pour la V1, par décision du porteur (risque accepté).
 
 ## Le résultat attendu
 
-1. Les 16 fonctions du périmètre tournent en production avant le 25/12/2026.
+1. Les 25 fonctions du périmètre tournent en production avant le 25/12/2026.
 2. Un import CSV passe sans créer de doublon dans un domaine, et chaque email importé reçoit un statut de validité.
 3. Un webhook Smartlead fait passer un contact à « utilisé », et c'est visible dans le dashboard.
 4. Un user du domaine A ne peut voir aucun contact du domaine B.
@@ -63,3 +73,9 @@ Non compris dans le montant : les abonnements aux services (hébergement, base d
 - **s09-verify-emails** : brique intégration externe, service payant (type ZeroBounce ou NeverBounce, à choisir à l'architecture). Sa vraie API, ses limites de débit et ses résultats possibles sont à vérifier dans sa documentation.
 - **s13-smartlead-webhook** : brique webhook entrant et intégration externe. La documentation réelle des webhooks Smartlead est à lire en recherche (événements disponibles, contenu envoyé, mécanisme d'authentification).
 - **s15-smartlead-push** : brique intégration externe, API Smartlead (ajout de leads à une campagne, liste des campagnes, limites, authentification). Si l'API ne le permet pas, la story s'arrête et revient à l'humain.
+- **s18-smartlead-engagement** : webhooks de réponse, bounce et désinscription ; noms d'événements, contenu et authentification à lire dans la documentation Smartlead.
+- **s19-smartlead-campaigns** : synchronisation régulière par l'API Smartlead, limites de requêtes et cloisonnement des campagnes par domaine.
+- **s21-generic-webhook** : webhook entrant configurable, formats inconnus à l'avance ; le contenu reçu n'est jamais exécuté.
+- **s22-suppression-list** : si l'API Smartlead ne bloque un email qu'au niveau du compte, un compte partagé le bloquerait pour plusieurs domaines ; la story s'arrête alors et revient à l'humain.
+- **s23-background-import** : traitement asynchrone, reprise après interruption et imports simultanés sans doublon.
+- **s24-realtime-dashboard** : temps réel, les mises à jour poussées doivent respecter le cloisonnement entre domaines.

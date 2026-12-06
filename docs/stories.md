@@ -361,7 +361,7 @@ Source: docs/prd.md
 - [ ] AC2 — Les contacts dont le statut de validité n'est pas `valide` sont exclus de l'envoi, et leur nombre est affiché.
 - [ ] AC3 — Si Smartlead renvoie une erreur, elle est affichée, et le résumé indique combien de contacts ont été envoyés et combien ont échoué.
 - [ ] AC4 — Un admin de domaine ne peut envoyer que des contacts de son domaine, et un user de domaine ne peut pas envoyer : le serveur refuse.
-- [ ] AC5 — Un admin de domaine ne se voit proposer, et ne peut alimenter, que les campagnes dont le nom commence par le code de son domaine (par exemple `[AWN] …`) : le serveur refuse les autres. L'admin central voit toutes les campagnes.
+- [ ] AC5 — Un admin de domaine ne se voit proposer, et ne peut alimenter, que les campagnes dont le nom commence exactement par le code de son domaine entre crochets, `[CODE]` (par exemple `[AWN] …` ; `[AW]` et `[AWN]` sont deux codes distincts) : le serveur refuse les autres. L'admin central voit toutes les campagnes.
 
 ### Dependencies
 s09-verify-emails (statut `valide`).
@@ -372,6 +372,7 @@ s09-verify-emails (statut `valide`).
 - Clé d'API Smartlead : jusqu'à s17, une seule clé dans `.env.local`. s17 la passe par domaine, saisie par l'admin central, et désactive l'envoi pour un domaine sans clé. Jamais en clair dans le dépôt.
 - Exclusion des contacts non `valide` (AC2) et droit d'envoi réservé aux admins (AC4) : règles validées par l'admin central le 06/12/2026, pour protéger la réputation d'envoi.
 - Ne jamais appeler la vraie API Smartlead dans les tests : la simuler.
+- Transition jusqu'à s19 : même pour un compte qui ne sert qu'un domaine, l'admin de ce domaine ne voit que les campagnes préfixées `[CODE]`. s19 AC7 lève cette limite.
 
 ## Story s16-dashboard — Dashboard de compteurs
 Source: docs/prd.md
@@ -456,7 +457,7 @@ Source: docs/prd.md
 
 ### Acceptance criteria
 - [ ] AC1 — Pour un domaine avec une clé, les campagnes du compte Smartlead sont synchronisées et affichées avec leurs statistiques (envoyés, ouverts, réponses, bounces) et la date de la dernière synchronisation.
-- [ ] AC2 — Si le compte n'est utilisé que par ce domaine, toutes ses campagnes sont rattachées au domaine. S'il est partagé par plusieurs domaines, une campagne est rattachée au domaine dont le code est en préfixe de son nom (par exemple `[AWN] Black Friday`).
+- [ ] AC2 — Si le compte n'est utilisé que par ce domaine, toutes ses campagnes sont rattachées au domaine. S'il est partagé par plusieurs domaines, une campagne est rattachée au domaine dont le nom commence exactement par son code entre crochets, `[CODE]` (par exemple `[AWN] Black Friday` ; `[AW]` et `[AWN]` sont deux codes distincts).
 - [ ] AC3 — Une campagne d'un compte partagé sans préfixe, ou avec un code inconnu, n'est rattachée à aucun domaine : seul l'admin central la voit, dans une liste « non rattachées ».
 - [ ] AC4 — Un membre de domaine ne voit que les campagnes de son domaine. L'admin central voit toutes les campagnes, filtrables par domaine.
 - [ ] AC5 — Si Smartlead est indisponible ou renvoie une erreur, les dernières données connues restent affichées avec leur date, et l'erreur est visible par l'admin central.
