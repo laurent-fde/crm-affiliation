@@ -13,8 +13,6 @@ Ordre de livraison (dépendances de `docs/stories.md`) :
 - Jalon 05 : s01, puis s02 → s03 → s04 → s05 enchaînées.
 - Ensuite : s06 → s07 → s08 → s09, puis s13, s15, s16.
 
-Point ouvert : le backlog compte exactement 5 stories de complexité 4 (s05, s06, s09, s13, s15). s05 est imposée au jalon 05 par les dépendances, il en reste donc 4 pour le jalon 06. Question à poser au coach : une complexité 4 livrée au jalon 05 compte-t-elle pour le jalon 06 ?
-
 ## Lots supplémentaires (optionnels)
 Lot 2 · Tags et corrections : s10-manage-tags, s11-tag-contacts, s12-csv-update-import
 Lot 3 · Supervision : s14-webhook-log
