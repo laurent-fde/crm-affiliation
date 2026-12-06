@@ -3,15 +3,17 @@
 > One story = one shippable slice, written to be executed by an agent.
 > Id format: `s<number>-<short-slug>` — reused in every pipeline file and in the branch name.
 
-Ordre d'exécution : s01 → s16, dans l'ordre des numéros.
+Ordre d'exécution : s01 → s25, dans l'ordre des numéros.
 
 Vocabulaire commun à toutes les stories :
-- **Domaine** : un domaine d'affiliation, espace isolé (multi-tenant). Toutes les données (utilisateurs de domaine, listes, contacts, tags) appartiennent à un domaine.
+- **Domaine** : un domaine d'affiliation, espace isolé (multi-tenant). Toutes les données (utilisateurs de domaine, listes, contacts, tags, campagnes) appartiennent à un domaine.
+- **Code de domaine** : un code court et fixe, choisi à la création du domaine, qui ne change plus. Il sert de préfixe aux noms de campagnes Smartlead.
 - **Membre de domaine** : un admin de domaine ou un user de domaine.
 - **Liste** : un ensemble de contacts d'un domaine, créé par un import CSV.
 - **Contact** : un email unique dans un domaine. Il peut appartenir à plusieurs listes de son domaine.
 - **Statut de validité** : `à vérifier`, puis le résultat de la vérification (valide, risqué, invalide, bounce…). Calculé par l'outil, ce n'est pas un tag.
-- **Statut d'usage** : `non utilisé` par défaut, `utilisé` après un webhook Smartlead. Calculé par l'outil, ce n'est pas un tag.
+- **Statut d'usage** : `non utilisé` par défaut, `utilisé` après un webhook Smartlead (s13), puis `a répondu`, `bounce à l'envoi` ou `désinscrit` (s18). Calculé par l'outil, ce n'est pas un tag. `bounce à l'envoi` (statut d'usage) n'est pas le `bounce` du statut de validité.
+- **Clé Smartlead** : la clé d'API Smartlead d'un domaine, saisie par l'admin central (s17). Un même compte Smartlead peut servir plusieurs domaines. Sans clé, les fonctions qui utilisent l'API Smartlead sont désactivées.
 - **Tag** : une étiquette libre, créée par un utilisateur, posée sur une liste ou sur un contact.
 
 ## Story s01-admin-sign-in — Connexion de l'admin central
@@ -46,9 +48,10 @@ Source: docs/prd.md
 2
 
 ### Acceptance criteria
-- [ ] AC1 — L'admin central crée un domaine avec un nom. Il apparaît dans la liste des domaines.
-- [ ] AC2 — Créer un domaine avec un nom vide, ou un nom déjà utilisé par un autre domaine, affiche une erreur et ne crée rien.
-- [ ] AC3 — L'admin central renomme un domaine. Le nouveau nom apparaît dans la liste.
+- [ ] AC1 — L'admin central crée un domaine avec un nom et un code. Il apparaît dans la liste des domaines avec son nom et son code.
+- [ ] AC2 — Créer un domaine avec un nom ou un code vide, mal formé, ou déjà utilisé par un autre domaine, affiche une erreur et ne crée rien.
+- [ ] AC3 — L'admin central renomme un domaine. Le nouveau nom apparaît dans la liste. Un nom vide ou déjà utilisé est refusé avec une erreur.
+- [ ] AC4 — Le code d'un domaine ne peut pas être modifié après sa création : renommer le domaine laisse son code inchangé, et le serveur refuse toute modification du code.
 
 ### Dependencies
 s01-admin-sign-in.
@@ -56,6 +59,7 @@ s01-admin-sign-in.
 ### Agentic notes
 - La suppression d'un domaine est hors périmètre.
 - L'unicité du nom ignore la casse (« Crypto » = « crypto »).
+- Code de domaine : 2 à 8 caractères, lettres majuscules et chiffres (par exemple `AWN`), unique. Il sert de préfixe aux campagnes Smartlead (s19) : le changer détacherait toutes ses campagnes, d'où AC4.
 - Toutes les données créées ensuite porteront une référence au domaine : c'est la base du cloisonnement de s06.
 
 ## Story s03-invite-users — Invitation des utilisateurs par email
@@ -364,7 +368,7 @@ s09-verify-emails (statut `valide`).
 ### Agentic notes
 - **Risque (complexité 4)** : brique intégration externe, API Smartlead. Vérifier en recherche l'API réelle (ajout de leads à une campagne, liste des campagnes, limites, authentification). Ne rien supposer ; si l'API ne le permet pas, la story s'arrête et revient à l'humain.
 - L'envoi ne change pas le statut d'usage : c'est le webhook de s13 qui passe un contact à `utilisé` (règle du PRD).
-- Clé d'API Smartlead : une par compte ou par domaine, à décider en recherche. Elle va dans `.env.local` ou dans un stockage chiffré, jamais en clair dans le dépôt.
+- Clé d'API Smartlead : jusqu'à s17, une seule clé dans `.env.local`. s17 la passe par domaine, saisie par l'admin central, et désactive l'envoi pour un domaine sans clé. Jamais en clair dans le dépôt.
 - Exclusion des contacts non `valide` (AC2) et droit d'envoi réservé aux admins (AC4) : règles validées par l'admin central le 06/12/2026, pour protéger la réputation d'envoi.
 - Ne jamais appeler la vraie API Smartlead dans les tests : la simuler.
 
@@ -389,3 +393,222 @@ s09-verify-emails, s13-smartlead-webhook.
 - Des compteurs, pas de graphiques dans le temps ni d'export PDF (hors périmètre). Le détail du dashboard sera défini plus tard par un intent.
 - Les compteurs sont calculés à partir des mêmes données que la liste des contacts (s08), sous la règle de s06.
 - C'est l'écran qui porte le signal de l'hypothèse du PRD.
+
+## Story s17-smartlead-config — Configuration Smartlead par domaine
+Source: docs/prd.md
+
+**As an** admin central **I want** to set a Smartlead API key per domain and test it **so that** each domain uses its own Smartlead account, and a domain without a key still works.
+
+### Complexity
+3
+
+### Acceptance criteria
+- [ ] AC1 — L'admin central saisit une clé Smartlead pour un domaine et lance un test : une clé valide est enregistrée et le test affiche « connexion réussie » ; une clé refusée par Smartlead affiche une erreur.
+- [ ] AC2 — Une fois enregistrée, la clé n'est plus jamais affichée en entier : l'écran n'en montre que les 4 derniers caractères.
+- [ ] AC3 — La même clé peut être saisie pour plusieurs domaines.
+- [ ] AC4 — Pour un domaine sans clé, l'envoi vers Smartlead (s15) n'est pas proposé, un message indique qu'aucune clé n'est configurée, et le serveur refuse l'envoi sans erreur technique.
+- [ ] AC5 — Un membre de domaine n'a pas accès à la configuration Smartlead : l'écran n'est pas proposé et le serveur refuse.
+
+### Dependencies
+s15-smartlead-push.
+
+### Agentic notes
+- Décision de l'admin central (06/12/2026) : pour l'instant, l'admin central configure tout Smartlead. Les admins de domaine ne gèrent pas les comptes.
+- La clé est un secret par domaine : stockage chiffré en base (ou coffre de secrets selon l'architecture), jamais renvoyée au navigateur après enregistrement.
+- Toutes les fonctions par API Smartlead (s15, s19, s20, s22) passent par une seule vérification « ce domaine a-t-il une clé ? ». Les webhooks (s13, s18) n'ont pas besoin de clé et restent actifs.
+- PRD : un pilote doit fonctionner avec l'offre light de Smartlead, sans clé. L'absence de clé n'est jamais une erreur.
+- Remplace la clé unique de `.env.local` utilisée par s15.
+- Ne jamais appeler la vraie API Smartlead dans les tests : la simuler.
+
+## Story s18-smartlead-engagement — Réponses, bounces et désinscriptions Smartlead
+Source: docs/prd.md
+
+**As an** admin central or domain member **I want** Smartlead replies, bounces and unsubscribes to update the contact's usage status **so that** I know how each contact reacted, not only that it was used.
+
+### Complexity
+4
+
+### Acceptance criteria
+- [ ] AC1 — Un webhook Smartlead authentique de réponse fait passer le contact du domaine au statut d'usage `a répondu`.
+- [ ] AC2 — Un webhook Smartlead authentique de bounce fait passer le contact au statut d'usage `bounce à l'envoi`, et un webhook de désinscription au statut `désinscrit`.
+- [ ] AC3 — Le statut d'usage ne recule jamais : l'ordre est `non utilisé` < `utilisé` < `a répondu` < `bounce à l'envoi` < `désinscrit`, et un webhook qui ferait reculer le statut laisse le contact inchangé.
+- [ ] AC4 — Ces webhooks apparaissent dans le journal de s14 avec leur type d'événement et leur résultat.
+- [ ] AC5 — La liste des contacts (s08) et le dashboard (s16) proposent et comptent les nouveaux statuts d'usage.
+
+### Dependencies
+s13-smartlead-webhook, s14-webhook-log.
+
+### Agentic notes
+- **Risque (complexité 4)** : brique webhook entrant et intégration externe. Lire en recherche la documentation réelle des événements Smartlead (réponse, bounce, désinscription : noms, contenu, authentification). Ne rien supposer.
+- Par webhook plutôt que par API : fonctionne aussi sans clé Smartlead (offre light).
+- Même piège que s13 : un webhook s'adresse à un domaine, jamais à un contact d'un autre domaine (s06).
+- L'ordre de AC3 est la règle proposée : à faire confirmer par l'admin central en recherche avant le plan.
+- `bounce à l'envoi` ne modifie pas le statut de validité (règle du PRD : la validité vient de la vérification ou de l'import de mise à jour).
+
+## Story s19-smartlead-campaigns — Campagnes Smartlead dans le CRM
+Source: docs/prd.md
+
+**As an** admin central or domain member **I want** to see my domain's Smartlead campaigns and their statistics in the CRM **so that** I follow my campaigns without opening Smartlead.
+
+### Complexity
+4
+
+### Acceptance criteria
+- [ ] AC1 — Pour un domaine avec une clé, les campagnes du compte Smartlead sont synchronisées et affichées avec leurs statistiques (envoyés, ouverts, réponses, bounces) et la date de la dernière synchronisation.
+- [ ] AC2 — Si le compte n'est utilisé que par ce domaine, toutes ses campagnes sont rattachées au domaine. S'il est partagé par plusieurs domaines, une campagne est rattachée au domaine dont le code est en préfixe de son nom (par exemple `[AWN] Black Friday`).
+- [ ] AC3 — Une campagne d'un compte partagé sans préfixe, ou avec un code inconnu, n'est rattachée à aucun domaine : seul l'admin central la voit, dans une liste « non rattachées ».
+- [ ] AC4 — Un membre de domaine ne voit que les campagnes de son domaine. L'admin central voit toutes les campagnes, filtrables par domaine.
+- [ ] AC5 — Si Smartlead est indisponible ou renvoie une erreur, les dernières données connues restent affichées avec leur date, et l'erreur est visible par l'admin central.
+- [ ] AC6 — Pour un domaine sans clé, l'écran des campagnes indique qu'aucune clé n'est configurée, sans erreur.
+
+### Dependencies
+s17-smartlead-config.
+
+### Agentic notes
+- **Risque (complexité 4)** : intégration externe et synchronisation régulière. Endpoints repérés dans la doc Smartlead (`GET /campaigns/`, `GET /campaigns/{id}/statistics`, pagination `limit`/`offset`) : vérifier en recherche leur contenu exact, l'authentification et les limites de requêtes. Ne rien supposer.
+- Synchronisation planifiée (fréquence à fixer en plan) plus un bouton « rafraîchir ». Respecter les limites de débit de Smartlead.
+- Le code de domaine est fixe (s02 AC4) : un renommage ne détache aucune campagne.
+- Décision de l'admin central (06/12/2026) : rattachement par convention de nommage, pas d'association manuelle.
+- Hébergement : VPS Hostinger, une tâche planifiée est possible (à poser par l'architecture).
+- Ne jamais appeler la vraie API Smartlead dans les tests : la simuler.
+
+## Story s20-contact-message-history — Historique des échanges sur la fiche contact
+Source: docs/prd.md
+
+**As an** admin central or domain member **I want** to see on a contact the emails sent to them and their replies **so that** I know the conversation without opening Smartlead.
+
+### Complexity
+3
+
+### Acceptance criteria
+- [ ] AC1 — La fiche d'un contact affiche ses informations (email, listes, statuts, tags) et, pour chaque campagne de son domaine où il figure, les emails envoyés et ses réponses, du plus ancien au plus récent.
+- [ ] AC2 — Un contact présent dans aucune campagne affiche « aucun échange ».
+- [ ] AC3 — Pour un domaine sans clé, la section des échanges indique qu'aucune clé n'est configurée ; le reste de la fiche s'affiche normalement.
+- [ ] AC4 — Si Smartlead est indisponible, la section affiche une erreur et le reste de la fiche s'affiche normalement.
+- [ ] AC5 — Un membre de domaine ne peut pas ouvrir la fiche d'un contact d'un autre domaine : le serveur refuse.
+
+### Dependencies
+s19-smartlead-campaigns.
+
+### Agentic notes
+- Endpoint repéré : `GET /campaigns/{campaign_id}/leads/{lead_id}/message-history`. Il faut retrouver le `lead_id` Smartlead du contact (par son email dans la campagne) : à vérifier en recherche.
+- Lecture seule : aucune réponse n'est envoyée depuis le CRM (l'envoi d'emails est hors périmètre).
+- Lecture à l'ouverture de la fiche, sans stockage obligatoire du contenu des messages ; un cache court est possible si les limites de requêtes l'exigent.
+- La fiche contact est un nouvel écran, accessible depuis la liste de s08.
+
+## Story s21-generic-webhook — Webhooks d'une source générique
+Source: docs/prd.md
+
+**As an** admin central **I want** to configure a generic webhook source with its own field mapping **so that** another outreach tool can update usage statuses without a dedicated connector.
+
+### Complexity
+4
+
+### Acceptance criteria
+- [ ] AC1 — L'admin central crée une source générique pour un domaine : il obtient une adresse de webhook et un secret propres à cette source.
+- [ ] AC2 — L'admin central définit la correspondance : le champ qui contient l'email, le champ qui contient l'événement, et pour chaque valeur d'événement le statut d'usage visé.
+- [ ] AC3 — Un webhook authentique dont l'événement a une correspondance met à jour le statut d'usage du contact du domaine, selon la règle de non-recul de s18.
+- [ ] AC4 — Un webhook sans secret valide est refusé ; un webhook dont l'événement n'a pas de correspondance, ou dont le champ email manque, est ignoré et ne change rien.
+- [ ] AC5 — Chaque webhook d'une source générique apparaît dans le journal de s14 avec le nom de la source et son résultat (`traité`, `ignoré`, `refusé`).
+
+### Dependencies
+s18-smartlead-engagement.
+
+### Agentic notes
+- **Risque (complexité 4)** : webhook entrant configurable, formats inconnus à l'avance. Le contenu reçu n'est jamais exécuté ni interprété autrement que par la correspondance définie ; un champ absent n'est jamais une erreur technique.
+- Couvre Instantly, Lemlist… sans connecteur dédié (exclusion du PRD).
+- Le point d'entrée est public : il ne renvoie jamais de données et ne révèle pas si un email existe (comme s13).
+- Correspondance de champs : un chemin simple dans le JSON reçu (par exemple `data.email`). Pas de langage de transformation.
+
+## Story s22-suppression-list — Liste de suppression par domaine
+Source: docs/prd.md
+
+**As an** admin central or domain admin **I want** unsubscribed and bounced contacts to be blocked in their domain and in Smartlead **so that** we never email them again from this domain.
+
+### Complexity
+4
+
+### Acceptance criteria
+- [ ] AC1 — Un contact qui passe au statut d'usage `désinscrit` ou `bounce à l'envoi` entre dans la liste de suppression de son domaine.
+- [ ] AC2 — Un contact de la liste de suppression est exclu de tout envoi vers Smartlead (s15), et le nombre de contacts exclus pour cette raison est affiché.
+- [ ] AC3 — Réimporter l'email d'un contact supprimé (s07, s12) ne le fait pas sortir de la liste de suppression.
+- [ ] AC4 — Pour un domaine avec une clé, l'entrée dans la liste de suppression bloque aussi l'email dans Smartlead ; en cas d'échec, le contact reste supprimé dans le CRM et l'échec est visible par l'admin central, avec une nouvelle tentative possible.
+- [ ] AC5 — La suppression vaut pour le domaine seulement : le même email dans un autre domaine n'est pas bloqué dans le CRM.
+- [ ] AC6 — Les admins consultent la liste de suppression de leur domaine (l'admin central : de tous les domaines).
+
+### Dependencies
+s17-smartlead-config, s18-smartlead-engagement.
+
+### Agentic notes
+- **Risque (complexité 4)** : règle transverse et synchronisation externe. Vérifier en recherche ce que l'API Smartlead permet de bloquer (liste de blocage du compte, par campagne ?). **Piège** : un compte partagé par plusieurs domaines bloquerait l'email pour tous ces domaines dans Smartlead, alors que la décision du 06/12/2026 est « son domaine seulement ». Si l'API ne bloque qu'au niveau du compte, la story s'arrête et revient à l'humain.
+- Sortir un contact de la liste de suppression n'est pas demandé.
+- Ne jamais appeler la vraie API Smartlead dans les tests : la simuler.
+
+## Story s23-background-import — Gros imports CSV en arrière-plan
+Source: docs/prd.md
+
+**As an** admin central or domain admin **I want** large CSV imports to run in the background with visible progress **so that** I can import tens of thousands of emails without waiting on the page.
+
+### Complexity
+4
+
+### Acceptance criteria
+- [ ] AC1 — Lancer un import (s07) crée une tâche d'import et rend la main tout de suite. La tâche passe par les états `en attente`, `en cours`, puis `terminé` ou `échoué`.
+- [ ] AC2 — Pendant l'import, l'utilisateur voit la progression (lignes traitées sur le total), même après avoir quitté puis rouvert la page.
+- [ ] AC3 — Une tâche interrompue (erreur, redémarrage du serveur) reprend là où elle s'était arrêtée, sans créer de doublon ni perdre de ligne.
+- [ ] AC4 — Deux imports lancés en même temps dans le même domaine, avec des emails communs, ne créent jamais deux contacts pour le même email.
+- [ ] AC5 — À la fin, le résumé de s07 AC5 (créés, rattachés, ignorés) est affiché sur la tâche, et la vérification de s09 est déclenchée pour les nouveaux contacts.
+
+### Dependencies
+s07-import-csv, s09-verify-emails.
+
+### Agentic notes
+- **Risque (complexité 4)** : traitement asynchrone (file d'attente, reprise, concurrence). L'unicité email-par-domaine doit être garantie par la base (contrainte d'unicité), pas seulement par le code.
+- Hébergement : VPS Hostinger, un processus de fond est possible (outil de file d'attente à choisir par l'architecture).
+- Volume : plusieurs dizaines de milliers de lignes par fichier.
+- Les règles de s07 (doublons, emails mal formés, droits) restent valables : cette story change l'exécution, pas les règles.
+- L'import de mise à jour (s12) peut réutiliser le mécanisme, mais ce n'est pas demandé ici.
+
+## Story s24-realtime-dashboard — Dashboard en temps réel
+Source: docs/prd.md
+
+**As an** admin central or domain member **I want** the dashboard counters to update without reloading **so that** I see webhooks and imports take effect as they happen.
+
+### Complexity
+4
+
+### Acceptance criteria
+- [ ] AC1 — Quand un webhook change un statut d'usage, les compteurs du dashboard ouvert se mettent à jour sans recharger la page.
+- [ ] AC2 — Quand un import ou une vérification change des contacts, les compteurs se mettent à jour sans recharger la page.
+- [ ] AC3 — Un membre du domaine A ne reçoit jamais de mise à jour concernant le domaine B.
+- [ ] AC4 — Après une coupure de connexion, le dashboard se reconnecte et affiche des compteurs à jour.
+
+### Dependencies
+s16-dashboard, s18-smartlead-engagement, s23-background-import.
+
+### Agentic notes
+- **Risque (complexité 4)** : temps réel et cloisonnement. Les données poussées doivent passer la même règle de s06 que les lectures : AC3 se teste en écoutant avec un membre d'un autre domaine.
+- Si l'architecture retient Supabase, Realtime respecte les règles d'accès par ligne : à vérifier en recherche, ne pas le supposer.
+- Un import de milliers de lignes ne doit pas envoyer des milliers de messages : regrouper les mises à jour (fréquence à fixer en plan).
+
+## Story s25-counter-history — Historique des compteurs
+Source: docs/prd.md
+
+**As an** admin central or domain member **I want** a weekly history of the counters **so that** I see how my domains evolve over time.
+
+### Complexity
+3
+
+### Acceptance criteria
+- [ ] AC1 — Chaque semaine, une tâche planifiée enregistre pour chaque domaine un instantané des compteurs du dashboard (total, par statut de validité, par statut d'usage).
+- [ ] AC2 — Le dashboard affiche ces instantanés en courbe, semaine par semaine.
+- [ ] AC3 — Si la tâche n'a pas tourné une semaine, elle enregistre l'instantané à son passage suivant, et jamais deux instantanés pour la même semaine et le même domaine.
+- [ ] AC4 — Un membre de domaine ne voit que l'historique de son domaine. L'admin central voit le total global et le détail par domaine.
+
+### Dependencies
+s16-dashboard, s18-smartlead-engagement.
+
+### Agentic notes
+- Hors périmètre : exports PDF, analyses croisées (PRD). Seul l'historique hebdomadaire est inclus.
+- L'historique commence à la mise en production de cette story : pas de reconstitution du passé.
+- Tâche planifiée sur le VPS Hostinger (mécanisme à poser par l'architecture).
