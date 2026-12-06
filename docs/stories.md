@@ -12,7 +12,7 @@ Vocabulaire commun à toutes les stories :
 - **Liste** : un ensemble de contacts d'un domaine, créé par un import CSV.
 - **Contact** : un email unique dans un domaine. Il peut appartenir à plusieurs listes de son domaine.
 - **Statut de validité** : `à vérifier`, puis le résultat de la vérification (valide, risqué, invalide, bounce…). Calculé par l'outil, ce n'est pas un tag.
-- **Statut d'usage** : `non utilisé` par défaut, `utilisé` après un webhook Smartlead (s13), puis `a répondu`, `bounce à l'envoi` ou `désinscrit` (s18). Calculé par l'outil, ce n'est pas un tag. `bounce à l'envoi` (statut d'usage) n'est pas le `bounce` du statut de validité.
+- **Statut d'usage** : `non utilisé` par défaut, `utilisé` après un webhook Smartlead (s13), puis `a répondu`, `bounce à l'envoi` ou `désinscrit` (s18, et sources génériques en s21). Calculé par l'outil, ce n'est pas un tag. `bounce à l'envoi` (statut d'usage) n'est pas le `bounce` du statut de validité.
 - **Clé Smartlead** : la clé d'API Smartlead d'un domaine, saisie par l'admin central (s17). Un même compte Smartlead peut servir plusieurs domaines. Sans clé, les fonctions qui utilisent l'API Smartlead sont désactivées.
 - **Tag** : une étiquette libre, créée par un utilisateur, posée sur une liste ou sur un contact.
 
@@ -131,7 +131,7 @@ s03-invite-users, s04-password-reset (AC6 utilise son parcours).
 
 ### Agentic notes
 - **Risque (complexité 4)** : brique AuthZ. Cette story porte deux features du PRD notées 4 (les 3 rôles et la délégation à l'admin de domaine) : c'est ici que la matrice des droits des trois rôles est complétée, à partir de la base posée par s03 AC6. Chaque droit est vérifié côté serveur, jamais seulement en masquant un bouton. AC3 et AC4 se testent en appelant directement le serveur.
-- Les droits sont définis à un seul endroit (une matrice rôle → actions), que les stories suivantes complètent (import réservé aux admins en s07 et s12, envoi vers Smartlead réservé aux admins en s15).
+- Les droits sont définis à un seul endroit (une matrice rôle → actions), que les stories suivantes complètent (import réservé aux admins en s07 et s12, journal réservé à l'admin central en s14, envoi vers Smartlead réservé aux admins en s15, configuration Smartlead en s17, campagnes en s19, sources génériques en s21, liste de suppression en s22).
 - Créer et renommer un domaine restent réservés à l'admin central (s03 AC6).
 - Les rôles fins sont hors périmètre.
 
@@ -154,7 +154,7 @@ s05-domain-admin-users.
 
 ### Agentic notes
 - **Risque (complexité 4)** : brique multi-tenant, et critère de réussite n° 4 du PRD. La règle doit vivre au plus près des données (par exemple des règles d'accès par ligne si l'architecture retient Supabase), pour qu'une story future ne puisse pas l'oublier.
-- Les stories s07 à s16 ajoutent des données de domaine (listes, contacts, tags, webhooks) : chacune doit se placer sous cette règle, et la revue le vérifie.
+- Les stories s07 à s25 ajoutent des données de domaine (listes, contacts, tags, webhooks, clés Smartlead, campagnes, sources génériques, liste de suppression, tâches d'import, instantanés) : chacune doit se placer sous cette règle, et la revue le vérifie.
 - AC4 se teste avec deux domaines et deux identités, pas en lisant le code.
 
 ## Story s07-import-csv — Import CSV d'une liste dans un domaine
@@ -298,7 +298,7 @@ s09-verify-emails (les statuts existent), s11-tag-contacts.
 
 ### Agentic notes
 - Ce n'est pas l'import de s07 : aucun contact créé, aucune liste créée.
-- Les valeurs de statut acceptées sont les statuts de validité de s09. Le statut d'usage ne change que par les webhooks Smartlead (s13).
+- Les valeurs de statut acceptées sont les statuts de validité de s09. Le statut d'usage ne change que par les webhooks (s13, s18, s21), jamais par cet import.
 - Un statut corrigé à la main ne doit pas être écrasé par une nouvelle vérification (s09 AC2 ne renvoie déjà pas un contact vérifié).
 - Retirer des tags par CSV n'est pas demandé : le CSV ajoute des tags.
 
@@ -361,6 +361,7 @@ Source: docs/prd.md
 - [ ] AC2 — Les contacts dont le statut de validité n'est pas `valide` sont exclus de l'envoi, et leur nombre est affiché.
 - [ ] AC3 — Si Smartlead renvoie une erreur, elle est affichée, et le résumé indique combien de contacts ont été envoyés et combien ont échoué.
 - [ ] AC4 — Un admin de domaine ne peut envoyer que des contacts de son domaine, et un user de domaine ne peut pas envoyer : le serveur refuse.
+- [ ] AC5 — Un admin de domaine ne se voit proposer, et ne peut alimenter, que les campagnes dont le nom commence par le code de son domaine (par exemple `[AWN] …`) : le serveur refuse les autres. L'admin central voit toutes les campagnes.
 
 ### Dependencies
 s09-verify-emails (statut `valide`).
@@ -390,7 +391,7 @@ Source: docs/prd.md
 s09-verify-emails, s13-smartlead-webhook.
 
 ### Agentic notes
-- Des compteurs, pas de graphiques dans le temps ni d'export PDF (hors périmètre). Le détail du dashboard sera défini plus tard par un intent.
+- Des compteurs seulement : l'historique en courbe arrive en s25, et l'export PDF est hors périmètre. Le détail du dashboard sera défini plus tard par un intent.
 - Les compteurs sont calculés à partir des mêmes données que la liste des contacts (s08), sous la règle de s06.
 - C'est l'écran qui porte le signal de l'hypothèse du PRD.
 
@@ -433,7 +434,7 @@ Source: docs/prd.md
 - [ ] AC2 — Un webhook Smartlead authentique de bounce fait passer le contact au statut d'usage `bounce à l'envoi`, et un webhook de désinscription au statut `désinscrit`.
 - [ ] AC3 — Le statut d'usage ne recule jamais : l'ordre est `non utilisé` < `utilisé` < `a répondu` < `bounce à l'envoi` < `désinscrit`, et un webhook qui ferait reculer le statut laisse le contact inchangé.
 - [ ] AC4 — Ces webhooks apparaissent dans le journal de s14 avec leur type d'événement et leur résultat.
-- [ ] AC5 — La liste des contacts (s08) et le dashboard (s16) proposent et comptent les nouveaux statuts d'usage.
+- [ ] AC5 — La liste des contacts (s08) et le dashboard (s16) proposent et comptent les nouveaux statuts d'usage. Le compteur « utilisés » de s16 inclut les contacts `a répondu`, `bounce à l'envoi` et `désinscrit`.
 
 ### Dependencies
 s13-smartlead-webhook, s14-webhook-log.
@@ -460,6 +461,7 @@ Source: docs/prd.md
 - [ ] AC4 — Un membre de domaine ne voit que les campagnes de son domaine. L'admin central voit toutes les campagnes, filtrables par domaine.
 - [ ] AC5 — Si Smartlead est indisponible ou renvoie une erreur, les dernières données connues restent affichées avec leur date, et l'erreur est visible par l'admin central.
 - [ ] AC6 — Pour un domaine sans clé, l'écran des campagnes indique qu'aucune clé n'est configurée, sans erreur.
+- [ ] AC7 — À partir de cette story, le choix de campagne de l'envoi (s15) suit le rattachement de AC2 et AC3 : un admin de domaine ne peut choisir et alimenter que les campagnes rattachées à son domaine, et le serveur refuse les autres.
 
 ### Dependencies
 s17-smartlead-config.
