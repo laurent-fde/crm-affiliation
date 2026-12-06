@@ -1,64 +1,71 @@
 # Stories Review — crm-affiliation
 
-> Revue de `docs/stories.md` contre `docs/prd.md` par un relecteur qui ne l'a pas écrit. Pas d'intent lié. Chaque problème est classé critical, major ou minor.
+> Fresh-context review of `docs/stories.md` against `docs/prd.md` and linked accepted intents. Each issue classified: critical / major / minor.
 
-Sources relues : `docs/prd.md` et `docs/stories.md` au commit f8e85eb sur main. C'est le cadrage initial : `docs/intents/` n'est pas utilisé et les 16 stories ont toutes `Source: docs/prd.md`. Aucune source inaccessible ni en brouillon.
+Sources reviewed: `docs/prd.md` (commit f8e85eb on main) and `docs/stories.md`. No intents are linked: this is initial framing, and all 16 stories have `Source: docs/prd.md`.
+
+**Which revision was reviewed:** the git snapshot shows `docs/stories.md` as modified (` M`) and not committed on top of fe702e7. There is also an untracked file, `docs/stories_blacklisted_20261206_115757_76qw1nc6Cb.md`. I have no shell, so I could not diff the file against fe702e7. **This review covers the working-tree content of `docs/stories.md`, which may differ from fe702e7.** Commit the stories before you commit this review, so the two match.
+
+> Orchestrator note (not part of the reviewer's verdict): the working-tree difference was one line, the s10 note on tags per domain, reverted by the kDrive sync to its pre-fe702e7 wording ("Hypothèse à confirmer…"). The file was restored to fe702e7 before this report was committed. fe702e7 carries the firm rule that the s10 finding below asks for. Every other line reviewed is identical to fe702e7.
 
 ## Perimeter coverage
-| Feature du PRD | Couverte par | OK? |
+| PRD feature | Covered by | OK? |
 |---|---|---|
-| Connexion et déconnexion par email et mot de passe (AuthN) | s01-admin-sign-in, et s03 AC2 pour les invités | ✅ |
-| Invitation par email et mot de passe oublié | s03-invite-users, s04-password-reset | ✅ (voir le major 1 sur s03) |
-| 3 rôles aux droits différents (AuthZ) | s05-domain-admin-users, complétée par s07 AC6, s12 AC5, s14 AC3, s15 AC4 | ✅ |
-| Cloisonnement multi-tenant | s06-domain-isolation, plus s07 AC4, s13 AC5, s08 AC4, s16 AC4 | ✅ |
-| Gestion des domaines (créer, renommer) | s02-manage-domains | ✅ |
-| Gestion des users par l'admin de domaine (inviter, désactiver) | s05-domain-admin-users | ✅ |
-| Import CSV → liste, doublons par domaine, rattachement, même email dans deux domaines | s07-import-csv | ✅ |
-| Vérification de l'existence des emails par un service externe | s09-verify-emails | ✅ |
-| Statut de validité déduit automatiquement de la vérification | s09-verify-emails (AC1, AC4) | ✅ |
-| Tags : créer, renommer, modifier, supprimer, poser sur les listes et sur les emails | s10-manage-tags, s11-tag-contacts | ✅ |
-| Import CSV de mise à jour (statut ou tags) | s12-csv-update-import | ✅ |
-| Webhooks Smartlead → statut « utilisé » | s13-smartlead-webhook | ✅ |
-| Journal des webhooks (traité, ignoré, refusé), consulté par l'admin central | s14-webhook-log | ✅ |
-| Envoi de contacts vers une campagne Smartlead | s15-smartlead-push | ✅ |
-| Dashboard de compteurs (par domaine, validité, utilisés ou non ; vue globale ou vue domaine) | s16-dashboard | ✅ |
-| Liste des contacts filtrable par domaine, liste, tag et statut | s08-contacts-list, plus s11 AC3 pour le tag | ✅ |
+| AuthN: sign-in and sign-out with email and password | s01 (AC1-4); members' first sign-in in s03 AC2 | ✅ |
+| Email invitation and forgotten-password reset | s03, s04 | ✅ |
+| 3 roles with different rights, checked on the server (AuthZ) | s03 AC6 (base), s05 (full rights matrix) | ✅ |
+| Multi-tenant isolation between domains | s06 (AC1-4), plus s13 AC5, s08 AC4, s16 AC4 | ✅ |
+| Domain management: create and rename | s02 | ✅ |
+| Domain admin invites and deactivates users of their own domain | s05 | ✅ |
+| CSV import that creates a list, no duplicates inside a domain, same email allowed across domains | s07 (AC1-4) | ✅ |
+| Email verification through an external service | s09 | ✅ |
+| Validity status set automatically from the verification result | s09 AC1, AC4 | ✅ |
+| Tags: create, rename, edit, delete, put on lists and on emails; tags kept separate from statuses | s10, s11 | ✅ |
+| CSV update import: correct the status or tags of existing emails | s12 | ✅ |
+| Smartlead webhooks set a contact to "utilisé" | s13 | ✅ |
+| Webhook log (processed, ignored, refused), central admin only | s14 | ✅ |
+| Push contacts to a Smartlead campaign | s15 | ✅ |
+| Dashboard counters: by domain, by validity, used or not; global or domain view | s16 | ✅ |
+| Contact list filterable by domain, list, tag and status | s08 (domain, list, status), s11 AC3 (tag) | ✅ |
 
-Les critères de réussite 2, 3 et 4 du PRD sont aussi portés : s07 + s09, s13 + s16 AC3, s06 AC4.
-
-- [x] Chaque feature du tableau « In scope (core loop) » est livrée par au moins une story
-- [x] Chaque intent lié est accepté et couvert : sans objet, aucun intent
+- [x] Every feature of the PRD "In scope (core loop)" table is delivered by at least one story (16 of 16)
+- [x] Every linked intent is accepted and its outcome covered; canonical tracker sources verified (no intents: not applicable)
 
 ## Scope
-- [x] Toute modification d'une exclusion du PRD a une décision approuvée dans un intent : aucune exclusion n'est modifiée
-- [x] Aucune story ne sort du périmètre. Vérifié : pas d'export CSV, pas de saisie manuelle de contact, pas d'édition du statut à la main (s11 et s12), pas de suppression de domaine, pas d'inscription publique, pas d'envoi d'emails, pas d'autre source de webhooks. Certaines règles métier ajoutées sont des hypothèses que le PRD ne tranche pas (voir les minors).
+- [x] Any change to a PRD exclusion has an explicit approved intent decision (no exclusion is reopened)
+- [x] No story goes beyond the perimeter. Checked against the exclusions:
+  - No email sending, no CSV export (s08), no public sign-up (s01), no domain deletion (s02).
+  - No contact entered by hand, no status edited contact by contact (s11, s12).
+  - No fine-grained roles (s05), no advanced reporting (s16), no webhook source other than Smartlead.
+  - The added restrictions (only admins import in s07/s12, only `valide` contacts pushed and only admins push in s15) narrow the scope rather than widen it. Each is recorded as validated by the central admin on 06/12/2026.
 
 ## Story quality
-- [ ] Chaque story est une tranche livrable de bout en bout, pas une couche technique. Aucune couche technique, mais s03 livrée seule en production ouvre un trou de droits (major 2).
-- [ ] Chaque critère d'acceptation peut devenir un test. Exceptions : s10 AC4, s09 AC4, s14 AC1 (voir plus bas).
-- [x] Les notes agentiques sont présentes et utiles
-- [x] La complexité est notée, aucun 5, chaque 4 énonce son risque (s05, s06, s09, s13, s15)
+- [x] Each story is an end-to-end shippable slice, not a technical layer. s06 is a cross-cutting rule, but its value is visible to users and testable (AC1-AC3).
+- [x] Every acceptance criterion can become a test. A few need sharper wording (see findings).
+- [x] Agentic notes present and useful: traps, external services simulated in tests, secrets in `.env.local`, volumes
+- [x] Complexity scored; no 5; every 4 (s05, s06, s09, s13, s15) states its risk in a bold **Risque** note
 
 ## The list as a whole
-- [ ] Ordre de dépendances exécutable : pas de cycle, et tous les liens déclarés pointent vers une story antérieure. En revanche, deux références avancent : s10 AC4 vers s11, et la note de s04 vers s05.
-- [x] Ids bien formés, uniques et stables (s01 à s16)
-- [x] Pas de chevauchement réel. s05 AC3 (refus d'actions entre domaines) et s06 AC2 (refus de lecture entre domaines) se touchent mais restent distincts.
+- [x] Dependency order executable, no cycle, no forward reference.
+  - Chain: s01 → s02 → s03 → s04/s05 → s06 → s07 → s08 → s09/s10/s13 → s11 → s12, s14, s15, s16.
+  - Notes that name later stories (s01→s16, s08→s10/s11, s04→s05 AC6) are pointers ("ne pas construire ici"), not dependencies.
+- [x] Ids well-formed (`s01`…`s16`), unique, short
+- [x] No overlap between stories. Planned hand-offs are spelled out: s03 AC6 → s05 for rights, s10 AC4 → s11 AC4 for deleting a tag.
 
 ## Findings
-- major — s03-invite-users — L'invitation peut finir en impasse. AC3 refuse un lien expiré, AC4 refuse de réinviter un email déjà associé à un utilisateur (y compris à l'état `invité`), et aucun critère ne permet de renvoyer l'invitation. La suppression d'utilisateur n'existe pas non plus. Un invité dont le lien expire ne peut donc jamais rejoindre l'outil. Correctif à prévoir : un AC « renvoyer l'invitation d'un utilisateur à l'état `invité` », ou une exception dans AC4.
-- major — s03-invite-users (ordre s03 → s05/s06) — Chaque story part en production, et s03 crée des comptes de domaine actifs alors qu'aucune règle de droits n'existe avant s05 et s06. Entre ces livraisons, un user de domaine connecté peut accéder aux écrans de l'admin central : inviter n'importe qui, y compris un admin de domaine, ou créer et renommer des domaines (s02, s03). Correctif à prévoir : un AC dans s03 qui réserve explicitement ces écrans et actions à l'admin central, refusés côté serveur. s05 viendra ensuite déléguer une partie aux admins de domaine.
-- major — s10-manage-tags — AC4 s'appuie sur une story qui arrive plus tard : « supprimer un tag le retire de tous les contacts ». Or la pose de tags sur les contacts n'arrive qu'en s11. Dans s10, on ne peut tester ce critère qu'en injectant des données directement en base, et la note demande de préparer un modèle que s10 n'utilise pas. Correctif à prévoir : limiter AC4 de s10 aux listes, et ajouter à s11 un AC « supprimer un tag le retire des contacts ».
-- minor — s04-password-reset / s05-domain-admin-users — La note de s04 renvoie à s05 (« un désactivé ne doit pas réactiver son accès par la réinitialisation, à vérifier quand s05 est livrée »), mais aucun AC de s05 ne reprend ce cas. À ajouter dans s05 : un user désactivé qui réinitialise son mot de passe ne peut toujours pas se connecter.
-- minor — s05-domain-admin-users — Que l'admin central puisse désactiver n'importe quel utilisateur, y compris un admin de domaine, n'apparaît que dans une note. Aucun AC ne le couvre, alors que c'est le seul moyen de désactiver un admin de domaine.
-- minor — s05-domain-admin-users — La story regroupe deux features du PRD notées 4 chacune (les 3 rôles et la délégation à l'admin de domaine) avec une complexité de 4. C'est acceptable, mais la note de risque devrait dire que la matrice des droits pour les trois rôles est posée ici.
-- minor — s09-verify-emails — La première moitié d'AC4 (« la correspondance est définie à un seul endroit ») décrit l'organisation du code, pas un comportement. Elle ne se teste pas. Seule la seconde moitié (chaque résultat possible du service a un statut) peut devenir un test.
-- minor — s14-webhook-log — Contradiction entre AC1 et la note. AC1 demande d'enregistrer le domaine et l'email pour tous les webhooks, y compris `refusé`. La note interdit de tirer ces valeurs d'un message non vérifié, ou demande de les marquer comme non vérifiées. Il faut une seule règle pour que le test soit écrit sans ambiguïté.
-- minor — s12-csv-update-import — Pour le PRD, l'import de mise à jour corrige « le statut ». La story ne vise que le statut de validité, sans dire que le statut d'usage est exclu. À écrire noir sur blanc.
-- minor — s07, s15 (hypothèses) — Deux règles métier ne viennent pas du PRD et attendent une décision humaine, pas celle de cette revue : l'import réservé aux admins, user de domaine exclu (s07 AC6, s12 AC5), et l'envoi vers Smartlead réservé aux admins et limité aux contacts `valide` (s15 AC2, AC4). Les hypothèses de s10 (tags par domaine) et de s14 (journal réservé à l'admin central) suivent bien le PRD.
-- minor — s15-smartlead-push — La dépendance à s13 n'est pas justifiée, l'envoi n'a pas besoin du webhook. Elle ne bloque rien, mais elle retarde inutilement la story.
+- minor — process — The reviewed `docs/stories.md` is the uncommitted working copy, not exactly fe702e7. There is also an untracked `docs/stories_blacklisted_…md` next to it. Commit the reviewed version, and decide what to do with the untracked file, before committing this review.
+- minor — s10-manage-tags — The agentic note leaves open "Hypothèse à confirmer en revue des stories" (tags belong to one domain). **Confirmed:** this matches the PRD's multi-tenant feature, where members see no data from another domain. Turn the note into a firm rule so no open question reaches research.
+- minor — s07-import-csv — AC1 says "crée une liste nommée" but not where the name comes from (typed by the user, or the file name). Some behaviours are only in the notes, not in any AC: choosing the email column when several are candidates, and rejecting a file with no email column or no rows. The PRD mentions "erreurs d'import" but no AC covers rejecting the whole file.
+- minor — s09-verify-emails — AC3 "l'erreur est visible par l'admin central, et une nouvelle tentative est possible" does not say whether the retry is manual or automatic, or where the error appears. Also unspecified: whether a domain admin who ran the import sees the error.
+- minor — s13-smartlead-webhook — Two gaps:
+  - The events that count as "utilisé" are left to research, and no AC says what happens to an authentic webhook for another event type.
+  - AC2 assumes a "secret" mechanism. Smartlead's real way of authenticating webhooks is still to be checked, so AC2 may need rewording after research.
+- minor — s14-webhook-log — Results allowed: `traité`, `ignoré` (email not in the domain) or `refusé`. An authentic webhook for an event that does not mean "utilisé" has no result defined. This is the same gap as in s13; settle it in both stories together.
+- minor — s12-csv-update-import — It does not say whether `à vérifier` is an accepted status value. If it is, a corrected contact could be sent back to verification, which interacts with s09 AC2. It also does not say what happens when a row has both a status column and a tags column.
+- minor — s04-password-reset — Not covered: an `invité` user (not yet active) who asks for a reset. AC1 only covers active users.
+- minor — s16-dashboard — AC1 (central admin: total per domain) and the second half of AC4 (central admin: global total plus per-domain detail) overlap. Merge them so they don't produce two tests for the same rule.
+- minor — s03-invite-users / s06-domain-isolation — Each story ships to production on its own. Between s03 and s06, an invited domain member can sign in before isolation exists. The risk is low: only domains and users exist at that point, and AC6 hides the admin screens. State it explicitly in the s03 notes so it is a deliberate choice.
 
 ## Verdict
-Pas de trou de couverture ni de sortie de périmètre. Il reste trois majors, tous corrigeables par une simple modification du markdown : deux dans s03, un dans s10. Je recommande de les corriger avant `/ztp-architect`, parce qu'ils se propageraient dans la recherche, le plan et les tests de chaque story concernée. La règle mécanique ne bloque que sur un critical. Le « no » ci-dessous est donc un choix de ma part, pas une obligation, et c'est à l'humain d'en décider.
-
-Max severity: major
-Stories ready: no
+Max severity: minor
+Stories ready: yes
