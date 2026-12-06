@@ -3,10 +3,11 @@
 > One story = one shippable slice, written to be executed by an agent.
 > Id format: `s<number>-<short-slug>` — reused in every pipeline file and in the branch name.
 
-Ordre d'exécution : s01 → s02 → s03 → s04 → s05 → s06 → s07 → s08 → s09 → s10 → s11.
+Ordre d'exécution : s01 → s16, dans l'ordre des numéros.
 
 Vocabulaire commun à toutes les stories :
-- **Domaine** : un domaine d'affiliation. Toutes les données (listes, contacts, tags) appartiennent à un domaine.
+- **Domaine** : un domaine d'affiliation, espace isolé (multi-tenant). Toutes les données (utilisateurs de domaine, listes, contacts, tags) appartiennent à un domaine.
+- **Membre de domaine** : un admin de domaine ou un user de domaine.
 - **Liste** : un ensemble de contacts d'un domaine, créé par un import CSV.
 - **Contact** : un email unique dans un domaine. Il peut appartenir à plusieurs listes de son domaine.
 - **Statut de validité** : `à vérifier`, puis le résultat de la vérification (valide, risqué, invalide, bounce…). Calculé par l'outil, ce n'est pas un tag.
@@ -31,10 +32,10 @@ Source: docs/prd.md
 Aucune (première story, sur la fondation posée par `/ztp-architect`).
 
 ### Agentic notes
-- Pas d'inscription publique : le compte admin central est créé une fois par une commande ou un seed documenté. Aucun formulaire « créer un compte ».
+- Pas d'inscription publique (hors périmètre) : le compte admin central est créé une fois par une commande ou un seed documenté.
 - PRD : préférence Supabase pour l'authentification, à trancher par l'architecture. Ne pas coder l'authentification à la main si le fournisseur retenu la fournit.
-- Les secrets (clés du fournisseur d'auth) vont dans `.env.local`, jamais dans un fichier versionné.
-- La page d'accueil peut rester vide : le dashboard arrive en s11.
+- Les secrets vont dans `.env.local`, jamais dans un fichier versionné.
+- La page d'accueil peut rester vide : le dashboard arrive en s16.
 
 ## Story s02-manage-domains — Gestion des domaines
 Source: docs/prd.md
@@ -53,36 +54,102 @@ Source: docs/prd.md
 s01-admin-sign-in.
 
 ### Agentic notes
-- La suppression d'un domaine n'est pas dans le PRD : ne pas l'implémenter.
+- La suppression d'un domaine est hors périmètre.
 - L'unicité du nom ignore la casse (« Crypto » = « crypto »).
-- Toutes les tables créées ensuite porteront une référence au domaine : c'est la base du cloisonnement en s03.
+- Toutes les données créées ensuite porteront une référence au domaine : c'est la base du cloisonnement de s06.
 
-## Story s03-domain-users — Utilisateurs de domaine et cloisonnement
+## Story s03-invite-users — Invitation des utilisateurs par email
 Source: docs/prd.md
 
-**As an** admin central **I want** to create a domain admin or a domain user attached to one domain **so that** I can delegate a domain while each person sees only their own.
+**As an** admin central **I want** to invite a person by email into a domain with a role **so that** they create their own password and access the application.
 
 ### Complexity
-4
+3
 
 ### Acceptance criteria
-- [ ] AC1 — L'admin central crée un utilisateur avec un email, un mot de passe initial, un rôle (admin de domaine ou user de domaine) et un domaine. L'utilisateur apparaît dans la liste des utilisateurs de ce domaine.
-- [ ] AC2 — L'utilisateur créé se connecte, et ne voit dans la liste des domaines que le sien.
-- [ ] AC3 — Un admin de domaine ou un user de domaine qui demande une donnée d'un autre domaine (en changeant un identifiant dans l'URL ou en appelant directement le serveur) reçoit un refus et aucune donnée.
-- [ ] AC4 — Un admin de domaine ou un user de domaine ne peut ni créer de domaine ni créer d'utilisateur : les écrans ne sont pas proposés et le serveur refuse l'action.
-- [ ] AC5 — Créer un utilisateur avec un email déjà utilisé affiche une erreur et ne crée rien.
+- [ ] AC1 — L'admin central invite un email dans un domaine avec un rôle (admin de domaine ou user de domaine). L'utilisateur apparaît dans la liste des utilisateurs du domaine avec l'état `invité`, et un email d'invitation contenant un lien lui est envoyé.
+- [ ] AC2 — La personne invitée qui ouvre le lien et choisit un mot de passe passe à l'état `actif` et peut se connecter.
+- [ ] AC3 — Un lien d'invitation déjà utilisé ou expiré est refusé avec un message, et ne permet pas de définir de mot de passe.
+- [ ] AC4 — Inviter un email déjà associé à un utilisateur affiche une erreur et n'envoie rien.
 
 ### Dependencies
 s02-manage-domains.
 
 ### Agentic notes
-- **Risque (complexité 4)** : c'est le critère de réussite n° 4 du PRD (« un user du domaine A ne voit aucun contact du domaine B »). Le cloisonnement doit être appliqué côté serveur ou base de données (par exemple des règles d'accès par ligne si l'architecture retient Supabase), jamais seulement en masquant des éléments d'interface.
-- Chaque story suivante doit respecter ce cloisonnement : la règle d'accès écrite ici est celle que s04 à s11 réutilisent.
-- Un utilisateur de domaine est rattaché à un seul domaine. Les rôles fins sont hors périmètre.
-- Au démarrage : 2 domaines, chacun avec 1 admin et 1 user.
-- Différence entre admin de domaine et user de domaine dans la V1 : seulement l'import CSV (voir s04 et s09). Tout le reste est identique. **Hypothèse à confirmer en revue des stories.**
+- Service d'envoi d'emails transactionnels à choisir à l'architecture (dépendance du PRD). Ne jamais envoyer de vrai email dans les tests : simuler l'envoi.
+- Si le fournisseur d'authentification retenu sait envoyer les invitations, l'utiliser plutôt que de construire un système de jetons maison.
+- Un utilisateur de domaine est rattaché à un seul domaine.
+- Les droits de chaque rôle sont traités en s05, l'isolation entre domaines en s06.
 
-## Story s04-import-csv — Import CSV d'une liste dans un domaine
+## Story s04-password-reset — Mot de passe oublié
+Source: docs/prd.md
+
+**As a** user of the application **I want** to reset a forgotten password by email **so that** I can get my access back without asking anyone.
+
+### Complexity
+3
+
+### Acceptance criteria
+- [ ] AC1 — Un utilisateur actif qui demande la réinitialisation depuis la page de connexion reçoit un email contenant un lien.
+- [ ] AC2 — Ouvrir le lien et choisir un nouveau mot de passe permet de se connecter avec, et l'ancien ne fonctionne plus.
+- [ ] AC3 — Une demande pour un email inconnu affiche exactement le même message qu'un email connu, et n'envoie rien.
+- [ ] AC4 — Un lien de réinitialisation déjà utilisé ou expiré est refusé.
+
+### Dependencies
+s03-invite-users (service d'envoi d'emails en place).
+
+### Agentic notes
+- AC3 évite de révéler quels emails ont un compte.
+- Même service d'envoi que s03, simulé dans les tests.
+- Un utilisateur désactivé (s05) ne doit pas pouvoir réactiver son accès par ce biais : à vérifier quand s05 est livrée.
+
+## Story s05-domain-admin-users — Rôles et gestion des users par l'admin de domaine
+Source: docs/prd.md
+
+**As a** domain admin **I want** to invite and deactivate the users of my own domain **so that** I manage my team without going through the central admin.
+
+### Complexity
+4
+
+### Acceptance criteria
+- [ ] AC1 — Un admin de domaine invite un user dans son propre domaine, selon le parcours de s03.
+- [ ] AC2 — Un admin de domaine désactive un user de son domaine. Le user désactivé ne peut plus se connecter, et une session déjà ouverte ne donne plus accès aux données.
+- [ ] AC3 — Un admin de domaine ne peut ni inviter dans un autre domaine, ni inviter un admin de domaine, ni désactiver un utilisateur d'un autre domaine : le serveur refuse.
+- [ ] AC4 — Un user de domaine ne peut ni inviter ni désactiver personne : les écrans ne sont pas proposés et le serveur refuse l'action.
+- [ ] AC5 — Un membre de domaine ne peut ni créer ni renommer de domaine : le serveur refuse.
+
+### Dependencies
+s03-invite-users.
+
+### Agentic notes
+- **Risque (complexité 4)** : brique AuthZ. Chaque droit doit être vérifié côté serveur, jamais seulement en masquant un bouton. Les AC3 à AC5 se testent en appelant directement le serveur.
+- Les droits sont définis à un seul endroit (une matrice rôle → actions), que les stories suivantes complètent (import réservé aux admins en s07 et s12).
+- L'admin central peut aussi désactiver n'importe quel utilisateur.
+- Les rôles fins sont hors périmètre.
+
+## Story s06-domain-isolation — Cloisonnement multi-tenant des domaines
+Source: docs/prd.md
+
+**As a** domain member **I want** to see only my own domain **so that** each domain's data stays private from the others.
+
+### Complexity
+4
+
+### Acceptance criteria
+- [ ] AC1 — Un membre de domaine connecté ne voit dans l'application que son propre domaine et ses utilisateurs.
+- [ ] AC2 — Un membre de domaine qui demande un domaine ou un utilisateur d'un autre domaine (en changeant un identifiant dans l'URL ou en appelant directement le serveur) reçoit un refus et aucune donnée.
+- [ ] AC3 — L'admin central voit tous les domaines et tous leurs utilisateurs.
+- [ ] AC4 — Toute donnée rattachée à un domaine est filtrée par la même règle d'accès, appliquée côté serveur ou base de données : une requête faite avec l'identité d'un membre du domaine A ne renvoie aucune ligne du domaine B.
+
+### Dependencies
+s05-domain-admin-users.
+
+### Agentic notes
+- **Risque (complexité 4)** : brique multi-tenant, et critère de réussite n° 4 du PRD. La règle doit vivre au plus près des données (par exemple des règles d'accès par ligne si l'architecture retient Supabase), pour qu'une story future ne puisse pas l'oublier.
+- Les stories s07 à s16 ajoutent des données de domaine (listes, contacts, tags, webhooks) : chacune doit se placer sous cette règle, et la revue le vérifie.
+- AC4 se teste avec deux domaines et deux identités, pas en lisant le code.
+
+## Story s07-import-csv — Import CSV d'une liste dans un domaine
 Source: docs/prd.md
 
 **As an** admin central or domain admin **I want** to import a CSV of emails into a domain as a new list **so that** contacts are centralized without duplicates.
@@ -99,16 +166,17 @@ Source: docs/prd.md
 - [ ] AC6 — Un user de domaine ne peut pas importer : l'écran n'est pas proposé et le serveur refuse l'action.
 
 ### Dependencies
-s03-domain-users.
+s06-domain-isolation.
 
 ### Agentic notes
+- Brique fichiers (upload et traitement de CSV).
 - Comparaison des emails : sans tenir compte de la casse ni des espaces autour (`Jean@X.com ` = `jean@x.com`).
-- Un CSV contient d'autres colonnes possibles : seule la colonne email est exigée. Si plusieurs colonnes sont candidates, l'utilisateur choisit laquelle. Les autres colonnes ne sont pas stockées en V1 (le PRD n'en parle pas).
+- Seule la colonne email est exigée. Si plusieurs colonnes sont candidates, l'utilisateur choisit laquelle. Les autres colonnes ne sont pas stockées (le PRD n'en parle pas).
 - Volume : environ 10 000 emails au total sur 3 mois. Un fichier de plusieurs milliers de lignes doit passer sans délai d'attente du serveur.
-- La vérification des emails arrive en s06 : ici, tout nouveau contact reste `à vérifier`.
+- Un admin de domaine n'importe que dans son domaine (règle de s06).
 - Qui importe (admin central et admin de domaine, pas le user) : **hypothèse à confirmer en revue des stories.**
 
-## Story s05-contacts-list — Liste des contacts filtrable
+## Story s08-contacts-list — Liste des contacts filtrable
 Source: docs/prd.md
 
 **As a** domain member or admin central **I want** to browse contacts and filter them **so that** I can find a precise segment.
@@ -124,15 +192,14 @@ Source: docs/prd.md
 - [ ] AC5 — Les listes d'un domaine sont consultables avec leur nom, leur date d'import et leur nombre de contacts.
 
 ### Dependencies
-s04-import-csv.
+s07-import-csv.
 
 ### Agentic notes
-- Le filtre par tag arrive en s07 et s08 : prévoir l'emplacement, ne pas l'implémenter ici.
+- Le filtre par tag arrive en s10 et s11 : prévoir l'emplacement, ne pas l'implémenter ici.
 - Pagination nécessaire : plusieurs milliers de contacts par domaine.
-- Le cloisonnement de s03 s'applique à la requête côté serveur, pas seulement à l'affichage.
 - Aucun export CSV (hors périmètre).
 
-## Story s06-verify-emails — Vérification de l'existence des emails
+## Story s09-verify-emails — Vérification de l'existence des emails
 Source: docs/prd.md
 
 **As an** admin central **I want** every imported email to be verified by an external service **so that** each contact gets a validity status.
@@ -147,16 +214,16 @@ Source: docs/prd.md
 - [ ] AC4 — La correspondance entre les résultats du service et les statuts de l'outil est définie à un seul endroit, et chaque résultat possible du service y a un statut.
 
 ### Dependencies
-s04-import-csv, s05-contacts-list (pour voir les statuts).
+s08-contacts-list (pour voir les statuts).
 
 ### Agentic notes
-- **Risque (complexité 4)** : dépendance à un service externe payant (type ZeroBounce ou NeverBounce, à choisir à l'architecture). Vérifier sa vraie API, ses limites de débit et ses résultats possibles dans sa documentation, ne pas les supposer.
-- Budget du PRD : 100 €/mois au total, hébergement compris. Ne jamais vérifier deux fois le même contact (AC2), et ne jamais appeler le service réel dans les tests : le simuler.
+- **Risque (complexité 4)** : brique intégration externe, service payant (type ZeroBounce ou NeverBounce, à choisir à l'architecture). Vérifier sa vraie API, ses limites de débit et ses résultats possibles dans sa documentation, ne pas les supposer.
+- Budget du PRD : 100 €/mois au total. Ne jamais vérifier deux fois le même contact (AC2), et ne jamais appeler le service réel dans les tests : le simuler.
 - Volume : des milliers d'emails par import. Le service fonctionne souvent par lots asynchrones (envoi puis récupération du résultat plus tard) : à confirmer en recherche.
 - La clé d'API va dans `.env.local`.
 - Un même email présent dans deux domaines est deux contacts : il est vérifié deux fois. Optimisation hors V1.
 
-## Story s07-manage-tags — Gestion des tags et tags de listes
+## Story s10-manage-tags — Gestion des tags et tags de listes
 Source: docs/prd.md
 
 **As a** domain member or admin central **I want** to create, rename and delete tags and put them on lists **so that** I can label my lists freely.
@@ -172,15 +239,15 @@ Source: docs/prd.md
 - [ ] AC5 — Un utilisateur pose un tag sur une liste et l'en retire. Filtrer les listes par tag n'affiche que les listes qui le portent.
 
 ### Dependencies
-s05-contacts-list.
+s08-contacts-list.
 
 ### Agentic notes
-- Les tags appartiennent à un domaine : un domaine ne voit jamais les tags d'un autre. **Hypothèse à confirmer en revue des stories.**
+- Les tags appartiennent à un domaine et suivent la règle de s06 : un domaine ne voit jamais les tags d'un autre. **Hypothèse à confirmer en revue des stories.**
 - « Modifier un tag » du PRD = le renommer. Pas de couleur ni de description en V1.
 - Les tags sont distincts des statuts : un statut n'est jamais modifiable via l'écran des tags.
-- AC4 couvre déjà les contacts : le modèle doit prévoir les tags de contacts, même si leur pose arrive en s08.
+- AC4 couvre déjà les contacts : le modèle doit prévoir les tags de contacts, même si leur pose arrive en s11.
 
-## Story s08-tag-contacts — Tags sur les contacts
+## Story s11-tag-contacts — Tags sur les contacts
 Source: docs/prd.md
 
 **As a** domain member or admin central **I want** to put tags on contacts and filter by them **so that** I can segment contacts beyond their list.
@@ -194,14 +261,14 @@ Source: docs/prd.md
 - [ ] AC3 — Filtrer la liste des contacts par tag n'affiche que les contacts qui le portent.
 
 ### Dependencies
-s07-manage-tags.
+s10-manage-tags.
 
 ### Agentic notes
 - Poser un tag ne modifie ni le statut de validité ni le statut d'usage.
 - Sélection multiple nécessaire : quelques centaines de contacts à la fois doivent pouvoir être tagués.
 - L'édition du statut contact par contact reste hors périmètre : seuls les tags se posent à la main.
 
-## Story s09-csv-update-import — Import CSV de mise à jour
+## Story s12-csv-update-import — Import CSV de mise à jour
 Source: docs/prd.md
 
 **As an** admin central or domain admin **I want** to import a CSV that corrects the validity status or tags of existing contacts **so that** I can fix their quality without editing them one by one.
@@ -217,15 +284,15 @@ Source: docs/prd.md
 - [ ] AC5 — Un user de domaine ne peut pas lancer un import de mise à jour : l'écran n'est pas proposé et le serveur refuse l'action.
 
 ### Dependencies
-s06-verify-emails (les statuts existent), s08-tag-contacts.
+s09-verify-emails (les statuts existent), s11-tag-contacts.
 
 ### Agentic notes
-- Ce n'est pas l'import de s04 : aucun contact créé, aucune liste créée.
-- Les valeurs de statut acceptées sont celles de la correspondance unique de s06.
-- Un statut corrigé à la main ne doit pas être écrasé par une nouvelle vérification (s06 AC2 ne renvoie déjà pas un contact vérifié).
+- Ce n'est pas l'import de s07 : aucun contact créé, aucune liste créée.
+- Les valeurs de statut acceptées sont celles de la correspondance unique de s09.
+- Un statut corrigé à la main ne doit pas être écrasé par une nouvelle vérification (s09 AC2 ne renvoie déjà pas un contact vérifié).
 - Retirer des tags par CSV n'est pas demandé : le CSV ajoute des tags.
 
-## Story s10-smartlead-webhook — Webhooks Smartlead et statut « utilisé »
+## Story s13-smartlead-webhook — Webhooks Smartlead et statut « utilisé »
 Source: docs/prd.md
 
 **As an** admin central **I want** Smartlead webhooks to mark contacts as used **so that** I know which contacts have been used without tracking them by hand.
@@ -236,21 +303,66 @@ Source: docs/prd.md
 ### Acceptance criteria
 - [ ] AC1 — Un webhook Smartlead authentique qui désigne un email d'un domaine fait passer ce contact au statut d'usage `utilisé`.
 - [ ] AC2 — Un webhook qui ne prouve pas qu'il vient de Smartlead (secret absent ou faux) est refusé et ne change rien.
-- [ ] AC3 — Un webhook qui désigne un email absent du domaine ne crée aucun contact et est enregistré comme ignoré.
+- [ ] AC3 — Un webhook qui désigne un email absent du domaine ne crée aucun contact et ne change rien.
 - [ ] AC4 — Recevoir deux fois le même webhook laisse le contact `utilisé`, sans erreur.
 - [ ] AC5 — Un webhook rattaché au domaine A ne modifie jamais un contact du domaine B, même si le même email existe dans les deux.
 
 ### Dependencies
-s05-contacts-list (pour voir le statut d'usage).
+s08-contacts-list (pour voir le statut d'usage).
 
 ### Agentic notes
-- **Risque (complexité 4)** : intégration externe. Lire la documentation réelle des webhooks Smartlead en recherche (événements disponibles, contenu envoyé, mécanisme d'authentification). Ne rien supposer.
+- **Risque (complexité 4)** : brique webhook entrant et intégration externe. Lire la documentation réelle des webhooks Smartlead en recherche (événements disponibles, contenu envoyé, mécanisme d'authentification). Ne rien supposer.
 - **Piège** : le même email peut exister dans plusieurs domaines. Le webhook doit savoir à quel domaine il s'adresse. Proposition : une adresse de webhook (ou un secret) par domaine. À confirmer en recherche.
 - Quels événements Smartlead signifient « utilisé » : à décider avec l'admin central en recherche, puis à fixer dans le plan.
 - Le point d'entrée du webhook est public : il ne doit jamais renvoyer de données, ni révéler si un email existe.
-- Autres sources de webhooks et envoi vers Smartlead : hors périmètre.
+- Le journal des webhooks arrive en s14 : ne pas le construire ici.
 
-## Story s11-dashboard — Dashboard de compteurs
+## Story s14-webhook-log — Journal des webhooks
+Source: docs/prd.md
+
+**As an** admin central **I want** to see the webhooks received and what happened to them **so that** I can check the Smartlead integration works.
+
+### Complexity
+3
+
+### Acceptance criteria
+- [ ] AC1 — Chaque webhook reçu est enregistré avec sa date, son domaine, l'email désigné et son résultat : `traité`, `ignoré` (email absent du domaine) ou `refusé` (non authentique).
+- [ ] AC2 — L'admin central consulte le journal, du plus récent au plus ancien, et le filtre par résultat et par domaine.
+- [ ] AC3 — Un membre de domaine n'a pas accès au journal : l'écran n'est pas proposé et le serveur refuse.
+
+### Dependencies
+s13-smartlead-webhook.
+
+### Agentic notes
+- Un webhook refusé n'est pas authentique : enregistrer son résultat sans faire confiance à son contenu (pas d'email ni de domaine tirés d'un message non vérifié, ou bien marqués comme non vérifiés).
+- Accès réservé à l'admin central : **hypothèse à confirmer en revue des stories.**
+- Durée de conservation non définie par le PRD : tout garder en V1 (volumes faibles).
+
+## Story s15-smartlead-push — Envoi de contacts vers Smartlead
+Source: docs/prd.md
+
+**As an** admin central or domain admin **I want** to push selected contacts of a domain into a Smartlead campaign **so that** I don't copy them by hand into Smartlead.
+
+### Complexity
+4
+
+### Acceptance criteria
+- [ ] AC1 — Un admin choisit des contacts (une liste, ou une sélection filtrée) et une campagne Smartlead, puis les envoie : les contacts sont ajoutés à la campagne dans Smartlead.
+- [ ] AC2 — Les contacts dont le statut de validité n'est pas `valide` sont exclus de l'envoi, et leur nombre est affiché.
+- [ ] AC3 — Si Smartlead renvoie une erreur, elle est affichée, et le résumé indique combien de contacts ont été envoyés et combien ont échoué.
+- [ ] AC4 — Un admin de domaine ne peut envoyer que des contacts de son domaine, et un user de domaine ne peut pas envoyer : le serveur refuse.
+
+### Dependencies
+s13-smartlead-webhook, s09-verify-emails.
+
+### Agentic notes
+- **Risque (complexité 4)** : brique intégration externe, API Smartlead. Vérifier en recherche l'API réelle (ajout de leads à une campagne, liste des campagnes, limites, authentification). Ne rien supposer ; si l'API ne le permet pas, la story s'arrête et revient à l'humain.
+- L'envoi ne change pas le statut d'usage : c'est le webhook de s13 qui passe un contact à `utilisé` (règle du PRD).
+- Clé d'API Smartlead : une par compte ou par domaine, à décider en recherche. Elle va dans `.env.local` ou dans un stockage chiffré, jamais en clair dans le dépôt.
+- Exclusion des contacts non valides (AC2) et droit d'envoi réservé aux admins : **hypothèses à confirmer en revue des stories.**
+- Ne jamais appeler la vraie API Smartlead dans les tests : la simuler.
+
+## Story s16-dashboard — Dashboard de compteurs
 Source: docs/prd.md
 
 **As an** admin central or domain member **I want** a dashboard with simple counters **so that** I know how many emails I have, valid or not, used or not.
@@ -265,9 +377,9 @@ Source: docs/prd.md
 - [ ] AC4 — Un membre de domaine ne voit que les compteurs de son domaine. L'admin central voit le total global et le détail par domaine.
 
 ### Dependencies
-s06-verify-emails, s10-smartlead-webhook.
+s09-verify-emails, s13-smartlead-webhook.
 
 ### Agentic notes
 - Des compteurs, pas de graphiques dans le temps ni d'export PDF (hors périmètre). Le détail du dashboard sera défini plus tard par un intent.
-- Les compteurs doivent être exacts : ils sont calculés à partir des mêmes données que la liste des contacts (s05), avec le même cloisonnement.
+- Les compteurs sont calculés à partir des mêmes données que la liste des contacts (s08), sous la règle de s06.
 - C'est l'écran qui porte le signal de l'hypothèse du PRD.

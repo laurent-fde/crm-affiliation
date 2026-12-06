@@ -12,7 +12,7 @@ façon organisée.
 ### Target users
 - **Admin central** : Laurent seul. Il voit et gère tous les domaines.
 - **Admin de domaine** : gère un domaine d'affiliation (un programme ou un outil d'affiliation).
-  Il ne voit que son domaine.
+  Il ne voit que son domaine, et il invite et désactive les users de son domaine.
 - **User de domaine** : exécutant rattaché à un domaine. Il ne voit que son domaine.
 - Au démarrage : 2 domaines, avec 1 admin et 1 user chacun.
 
@@ -39,14 +39,20 @@ Nous ne reprenons pas l'envoi d'emails ni les campagnes. L'envoi reste le rôle 
 ### In scope (core loop)
 | Feature | Complexity (1-5) | Why this score |
 |---|---|---|
-| Connexion et 3 rôles (admin central, admin de domaine, user de domaine), avec cloisonnement strict par domaine | 4 | Rôles et cloisonnement des données entre domaines |
-| Gestion des domaines et des utilisateurs : l'admin central crée un domaine et y rattache son admin et ses users | 2 | Formulaire, persistance, liste |
+| Connexion et déconnexion par email et mot de passe (AuthN) | 2 | Formulaire et session, via le fournisseur d'authentification |
+| Invitation des utilisateurs par email et réinitialisation du mot de passe oublié | 3 | Plusieurs états (invité, actif), liens à usage unique, service d'envoi d'emails |
+| 3 rôles aux droits différents : admin central, admin de domaine, user de domaine (AuthZ) | 4 | Rôles, droits vérifiés côté serveur |
+| Cloisonnement multi-tenant : chaque domaine est un espace isolé, ses membres ne voient aucune donnée d'un autre domaine | 4 | Isolation des données entre espaces |
+| Gestion des domaines : l'admin central crée et renomme les domaines | 2 | Formulaire, persistance, liste |
+| Gestion des users par l'admin de domaine : il invite et désactive les users de son propre domaine, sans passer par l'admin central | 4 | Délégation de droits, limitée à son domaine |
 | Import CSV dans un domaine, qui crée une liste. Élimination des doublons : un email n'existe qu'une fois par domaine. S'il réapparaît, il est rattaché à la nouvelle liste sans être recréé. Le même email peut exister dans des domaines différents, comme des contacts distincts | 3 | Lecture de fichier, règle de doublons, erreurs d'import |
 | Vérification de l'existence de chaque email via un service externe (type ZeroBounce ou NeverBounce) | 4 | Dépendance à un service extérieur |
 | Statut de validité de chaque email (valide, risqué, invalide, bounce…), déduit automatiquement du résultat de la vérification | 2 | Correspondance directe avec le résultat du service |
 | Gestion des tags : créer, renommer, modifier, supprimer, et poser des tags sur les listes et sur les emails. Les tags (étiquettes libres) sont distincts des statuts (calculés par l'outil) | 3 | Deux cibles (listes et emails), cycle de vie complet |
 | Import CSV de mise à jour : corriger le statut ou les tags d'emails déjà présents | 3 | Rapprochement avec l'existant, règles de mise à jour |
-| Réception des webhooks Smartlead : un webhook fait passer un contact au statut d'usage « utilisé » | 4 | Intégration externe |
+| Réception des webhooks Smartlead : un webhook fait passer un contact au statut d'usage « utilisé » | 4 | Intégration externe, webhook entrant |
+| Journal des webhooks : l'admin central consulte les webhooks reçus et leur résultat (traité, ignoré, refusé) | 3 | Plusieurs états, historique |
+| Envoi de contacts vers Smartlead : pousser des contacts d'un domaine dans une campagne Smartlead | 4 | Intégration externe (API Smartlead) |
 | Dashboard avec des compteurs simples : emails par domaine, par validité, utilisés ou non. Vue globale pour l'admin central, vue de son domaine pour les autres. Le détail sera défini plus tard | 2 | Agrégats simples |
 | Liste des contacts filtrable par domaine, liste, tag et statut | 2 | Liste filtrable |
 
@@ -54,10 +60,11 @@ Scale: 1 trivial CRUD · 2 form + persistence + list · 3 business logic / sever
 
 ### Out of scope
 - Envoi d'emails depuis l'outil : c'est le rôle de Smartlead.
-- Envoi de contacts vers Smartlead depuis l'outil. Évolution prévue, à étudier selon les possibilités de Smartlead, via `/ztp-intent`.
 - Autres sources de webhooks que Smartlead. Évolution possible plus tard.
 - Export CSV.
 - Rôles fins et permissions personnalisées au-delà des 3 rôles.
+- Inscription publique : un compte n'existe que sur invitation.
+- Suppression de domaines.
 - Saisie manuelle de contacts un par un : uniquement par import CSV.
 - Édition de la qualité ou du statut email par email dans l'interface : la correction passe par l'import CSV de mise à jour.
 - Suivi des commissions et des paiements d'affiliation.
@@ -75,11 +82,12 @@ Sans objet : rien n'existe aujourd'hui, l'outil remplace une gestion manuelle qu
 - Volume : environ 10 000 emails au maximum sur les 3 premiers mois, puis davantage à terme.
 - Hébergement existant : un compte PlanetHoster. Son adéquation à l'application reste à vérifier à l'architecture.
 - Préférence : Supabase pour la base de données et l'authentification. À trancher par `/ztp-architect`.
-- Dépendances externes : un service de vérification d'emails (à choisir) et les webhooks Smartlead.
+- Dépendances externes : un service de vérification d'emails (à choisir), un service d'envoi d'emails transactionnels pour les invitations et les mots de passe (à choisir), les webhooks et l'API de Smartlead.
+- Programme Ultra (Cohorte) : le périmètre porte les briques AuthN, AuthZ et intégration externe, plus multi-tenant, webhook entrant et fichiers (import CSV). Au moins 4 features notées 4.
 - RGPD : volontairement ignoré pour la V1, par décision du porteur. C'est un risque accepté, pas une exigence : les emails de personnes en Europe restent des données personnelles au sens de la loi.
 
 ## Success criteria
-1. Les 10 fonctions du périmètre tournent en production avant le 25/12/2026.
+1. Les 16 fonctions du périmètre tournent en production avant le 25/12/2026.
 2. Un import CSV passe sans créer de doublon dans un domaine, et chaque email importé reçoit un statut de validité.
 3. Un webhook Smartlead fait passer un contact à « utilisé », et c'est visible dans le dashboard.
 4. Un user du domaine A ne peut voir aucun contact du domaine B.
