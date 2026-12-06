@@ -72,7 +72,7 @@ Source: docs/prd.md
 - [ ] AC3 — Un lien d'invitation déjà utilisé ou expiré est refusé avec un message, et ne permet pas de définir de mot de passe.
 - [ ] AC4 — Inviter un email déjà associé à un utilisateur affiche une erreur et n'envoie rien.
 - [ ] AC5 — L'admin central renvoie l'invitation d'un utilisateur à l'état `invité` : un nouvel email avec un nouveau lien est envoyé, et l'ancien lien est refusé.
-- [ ] AC6 — Inviter des utilisateurs, renvoyer une invitation, créer ou renommer un domaine sont réservés à l'admin central : pour tout autre utilisateur connecté, ces écrans ne sont pas proposés et le serveur refuse l'action.
+- [ ] AC6 — Créer ou renommer un domaine est réservé à l'admin central, et un user de domaine ne peut ni inviter ni renvoyer une invitation : pour ces utilisateurs, ces écrans ne sont pas proposés et le serveur refuse l'action. Les droits d'invitation de l'admin de domaine sont définis par s05, pas par cette story.
 
 ### Dependencies
 s02-manage-domains.
@@ -81,7 +81,7 @@ s02-manage-domains.
 - Service d'envoi d'emails transactionnels à choisir à l'architecture (dépendance du PRD). Ne jamais envoyer de vrai email dans les tests : simuler l'envoi.
 - Si le fournisseur d'authentification retenu sait envoyer les invitations, l'utiliser plutôt que de construire un système de jetons maison.
 - Un utilisateur de domaine est rattaché à un seul domaine.
-- AC6 pose la base de la matrice des droits : tant que s05 n'est pas livrée, tout ce qui touche aux utilisateurs et aux domaines reste à l'admin central. s05 délègue ensuite une partie aux admins de domaine, s06 traite l'isolation entre domaines.
+- AC6 pose la base de la matrice des droits avec des règles qui restent vraies après s05 : son test ne doit pas porter sur l'admin de domaine. Tant que s05 n'est pas livrée, le plus simple est de ne pas ouvrir l'invitation à l'admin de domaine ; s05 la lui délègue ensuite, s06 traite l'isolation entre domaines.
 - AC5 évite l'impasse d'un lien expiré : c'est le seul moyen de faire rejoindre un invité, puisque la suppression d'utilisateur n'existe pas.
 
 ## Story s04-password-reset — Mot de passe oublié
