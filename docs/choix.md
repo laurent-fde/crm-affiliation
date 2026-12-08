@@ -37,3 +37,22 @@ Un seul business sur l'instance. Chaque domaine est un espace isolé. Un utilisa
 - **Admin central** : tout, sur tous les domaines. Il crée et renomme les domaines, invite et désactive n'importe qui, configure Smartlead, consulte le journal des webhooks, les sources génériques et les campagnes non rattachées.
 - **Admin de domaine** : son domaine seulement. Il invite et désactive les users de son domaine (pas d'autre admin), importe des CSV, gère les tags, envoie des contacts valides vers les campagnes `[CODE]` de son domaine, et voit les contacts et le dashboard de son domaine.
 - **User de domaine** : son domaine seulement. Il consulte et filtre les contacts, gère les tags et voit le dashboard de son domaine. Il ne peut ni inviter, ni désactiver, ni importer, ni envoyer vers Smartlead.
+
+## Base de données
+- **Choix** : Postgres, géré par Supabase Cloud (Supabase local en développement).
+- **Raison** : des données reliées entre elles (domaines, contacts, listes, tags, campagnes), le RLS exigé par le choix d'autorisation (ADR 010), et les sauvegardes gérées par Supabase.
+- **Option écartée** : SQLite / Turso, sans RLS ni temps réel.
+
+## ORM
+- **Choix** : pas d'ORM. Le client Supabase (`@supabase/ssr`), typé par les types générés depuis le schéma (`pnpm db:types` → `src/lib/supabase/database.types.ts`).
+- **Raison** : chaque requête passe avec l'identité de l'utilisateur, donc le RLS s'applique toujours. Les types générés font bloquer par `tsc` une colonne inventée.
+- **Option écartée** : Drizzle ou Prisma en connexion directe, qui contourne le RLS et obligerait à refaire le cloisonnement dans le code. Les politiques RLS s'écriraient de toute façon en SQL.
+
+## Migrations
+- **Outil** : le CLI Supabase. Les migrations sont des fichiers SQL versionnés dans `supabase/migrations/`, écrits par l'agent.
+- **Créer** : `pnpm db:migration <nom>` crée le fichier horodaté, puis on écrit le SQL dedans.
+- **Appliquer en local** : `pnpm db:reset`, qui rejoue toutes les migrations et `supabase/seed.sql` sur le Supabase local, puis `pnpm db:types`.
+- **Contrôler** : `pnpm db:check` (aucune migration existante modifiée, aucune migration destructrice sans approbation) et `pnpm db:types:check` (types à jour avec le schéma).
+- **Appliquer en prod** : uniquement par la CI, dans `deploy.yml` : garde-fou des migrations, puis `supabase db push`, avant le déploiement de l'app. Personne ne touche la base de prod à la main.
+- **Règle** : une migration appliquée ne se modifie jamais ; une correction est une nouvelle migration.
+- **Relecture sans SQL** : chaque migration est résumée en français dans la PR (tables, règles, qui a le droit de quoi). Laurent valide le sens ; les tests d'intégration vérifient que le SQL fait ce que dit le résumé.

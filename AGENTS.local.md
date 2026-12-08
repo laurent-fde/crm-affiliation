@@ -175,6 +175,9 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 - Le cloisonnement entre domaines vit dans les politiques RLS de la base, jamais seulement dans le code. Toute table qui porte `domain_id` reçoit ses politiques dans la même migration que sa création.
 - Une règle d'unicité ou d'intégrité est une contrainte SQL (exemple : unicité `(domain_id, lower(email))` sur les contacts), pas un contrôle dans le code.
 - Schéma, politiques et fonctions SQL : uniquement par migration, `pnpm exec supabase migration new <nom>`, puis `pnpm db:reset` en local. Une migration reste compatible avec la version précédente de l'app (ajouter avant de retirer).
+- Migrations : une migration appliquée ne se modifie jamais, une correction est une nouvelle migration. Créer avec `pnpm db:migration <nom>`, jamais en inventant le nom ou l'horodatage. Ne jamais toucher à la table de suivi des migrations ni lancer `supabase db push` hors de la CI. Après chaque migration : `pnpm db:reset`, `pnpm db:types`, `pnpm db:check`, et commiter la migration avec `database.types.ts`.
+- Migration destructrice (`DROP TABLE/COLUMN/SCHEMA`, `TRUNCATE`, `DELETE` sans `WHERE`) : s'arrêter et demander l'accord de Laurent ; c'est lui qui ajoute la ligne `-- approuvé: <nom> <AAAA-MM-JJ>`, jamais l'agent. Sans elle, `pnpm db:check` et la CI refusent.
+- Chaque PR qui contient une migration la résume en français (tables, contraintes, qui a le droit de quoi) : Laurent ne lit pas le SQL, il valide ce résumé.
 - Le client `admin` (clé secrète) est réservé aux webhooks et aux tâches de fond.
 - Variables d'environnement : lues avec `requireEnv`, documentées dans `.env.example`, valeurs dans `.env.local` (jamais commité).
 

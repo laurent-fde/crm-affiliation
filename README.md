@@ -60,3 +60,13 @@ pnpm e2e                      # Playwright (Chromium) ; la première fois : pnpm
 pnpm typecheck && pnpm lint && pnpm format:check
 pnpm build
 ```
+
+## Migrations de base
+```bash
+pnpm db:migration <nom>   # crée supabase/migrations/<horodatage>_<nom>.sql (l'agent y écrit le SQL)
+pnpm db:reset             # rejoue toutes les migrations + seed sur le Supabase local
+pnpm db:types             # régénère les types TypeScript depuis le schéma
+pnpm db:check             # aucune migration existante modifiée, aucune destructrice non approuvée
+pnpm db:types:check       # les types commités sont à jour
+```
+En production, les migrations ne passent que par la CI, au merge sur `main`.

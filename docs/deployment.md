@@ -14,7 +14,7 @@ Pas d'environnement de staging : un seul utilisateur métier, échéance courte.
 
 ## Deployment trigger
 Automatique au merge sur `main` : `.github/workflows/deploy.yml`
-1. lint, vérification de types, tests unitaires ;
+1. lint, vérification de types, tests unitaires, puis garde-fou des migrations (`scripts/check-migrations.sh` : aucune migration existante modifiée, aucune destructrice sans approbation) ;
 2. construction de l'image, publiée sur `ghcr.io/laurent-fde/crm-affiliation:<sha>` et `:latest` ;
 3. `supabase db push` : les migrations passent **avant** la nouvelle version de l'app ;
 4. en SSH sur le VPS : le tag précédent est gardé dans `.previous_tag`, puis `IMAGE_TAG=<sha> docker compose pull app && docker compose up -d app` dans `/opt/crm-affiliation/` (fichier `deploy/compose.yml`) ;

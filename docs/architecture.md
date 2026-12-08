@@ -29,10 +29,10 @@ src/
     supabase/          fabriques de clients : server.ts (RLS, utilisateur), admin.ts (clé secrète, contourne le RLS)
     env.ts             lecture stricte des variables d'environnement
   test/                aides de test
-supabase/              config locale, migrations/ (schéma + politiques RLS), seed.sql
+supabase/              config locale, migrations/ (schéma + politiques RLS), seed.sql (local uniquement)
 e2e/                   specs Playwright
 deploy/                compose.yml et Caddyfile du VPS
-scripts/               smoke.sh
+scripts/               smoke.sh, check-migrations.sh
 .github/workflows/     deploy.yml
 ```
 
