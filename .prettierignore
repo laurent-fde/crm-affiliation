@@ -1,0 +1,12 @@
+.next
+node_modules
+pnpm-lock.yaml
+supabase/.temp
+docs
+templates
+.claude
+.zero-to-prod
+.ztp-tools
+AGENTS.md
+AGENTS.local.md
+README.md

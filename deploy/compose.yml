@@ -1,0 +1,8 @@
+# Sur le VPS, dans /opt/crm-affiliation/ (avec le fichier .env.production, jamais commité).
+services:
+  app:
+    image: ghcr.io/laurent-fde/crm-affiliation:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env.production
+    ports:
+      - "127.0.0.1:3000:3000"
