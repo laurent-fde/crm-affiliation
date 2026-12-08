@@ -35,14 +35,14 @@ Full suite:        execute-end
 E2E stage:         ship
 E2E scope:         story
 E2E smoke:         —
-E2E targets:       —
+E2E targets:       chromium
 Build stage:       ship-if-route
 Issue tracker:     github
 Worktree root:     .worktrees/
 Sandbox port base: 3000
 Sandbox vars:      —
-Sandbox schema:    —
-Sandbox reset:     —
+Sandbox schema:    supabase/migrations/
+Sandbox reset:     pnpm db:reset
 Intent source:     repo
 Intent read:       —
 Intent write:      —
@@ -106,10 +106,10 @@ again, and a tool it does not name is never proposed — no browser test on a pr
 no browser.
 
 ```
-Product type:       —
-Target environment: —
-UI check:           —
-E2E tool:           —
+Product type:       web app
+Target environment: browser
+UI check:           browser via playwright
+E2E tool:           playwright
 ```
 
 | Setting | What it says |
@@ -122,14 +122,14 @@ E2E tool:           —
 ## Project commands
 
 ```
-Package manager:   —
-Test:              —
-Test focused:      —
-Typecheck:         —
-E2E:               —
-Build:             —
+Package manager:   pnpm
+Test:              pnpm test
+Test focused:      pnpm vitest run {files}
+Typecheck:         pnpm typecheck
+E2E:               pnpm e2e
+Build:             pnpm build
 Deploy:            —
-Smoke test:        —
+Smoke test:        bash scripts/smoke.sh "$PROD_URL"
 Rollback:          —
 Deployment logs:   —
 Error tracking:    —
@@ -163,12 +163,34 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 
 ## Project conventions
 
-<< structure, stack, patterns, naming, commit rules — filled by /ztp-architect, as rules an agent can apply >>
+### Stack et structure
+- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 006). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
+- Trois couches, dépendances dans un seul sens : `src/app` (vue) → `src/server/services` (métier) → `src/server/repositories` (persistance) → `src/lib/supabase` (clients). Une page ou une Server Action n'appelle jamais un repository ni Supabase directement.
+- Un fichier de service et un fichier de repository par domaine fonctionnel, nommés en kebab-case : `src/server/services/contacts.ts`, `src/server/repositories/contacts.ts`.
+- Webhooks entrants : Route Handlers sous `src/app/api/webhooks/<source>/route.ts`.
+- Alias d'import `@/` = `src/`.
+
+### Données et sécurité
+- Le cloisonnement entre domaines vit dans les politiques RLS de la base, jamais seulement dans le code. Toute table qui porte `domain_id` reçoit ses politiques dans la même migration que sa création.
+- Une règle d'unicité ou d'intégrité est une contrainte SQL (exemple : unicité `(domain_id, lower(email))` sur les contacts), pas un contrôle dans le code.
+- Schéma, politiques et fonctions SQL : uniquement par migration, `pnpm exec supabase migration new <nom>`, puis `pnpm db:reset` en local. Une migration reste compatible avec la version précédente de l'app (ajouter avant de retirer).
+- Le client `admin` (clé secrète) est réservé aux webhooks et aux tâches de fond.
+- Variables d'environnement : lues avec `requireEnv`, documentées dans `.env.example`, valeurs dans `.env.local` (jamais commité).
+
+### Erreurs
+- Un service renvoie un résultat typé (`{ ok: true, data } | { ok: false, error }`) pour une erreur métier attendue, et lève une exception pour une panne. Un message d'erreur montré à l'utilisateur est en français.
+- Une intégration externe absente ou non configurée (clé Smartlead manquante) désactive la fonction et l'affiche, sans exception.
+
+### Tests
+- Où va chaque test : rule `.claude/rules/tests.md`. Intégration : Supabase local démarré (`pnpm db:start`).
+
+### Commits
+- Conventional commits en français : `feat(s07): import CSV`, `fix:`, `chore:`, `docs:`, `test(<id>): acceptance tests`.
+- `pnpm lint`, `pnpm typecheck` et `pnpm format:check` passent avant tout commit.
 
 ### Zone rules
 
-<< written by /ztp-architect, Step 6 — the detail lives only in the rule file; this table points to it, with the same `paths` >>
-
 | Zone | Paths | Rule | Summary |
 |---|---|---|---|
-| << zone >> | `<< **/src/… /** >>` | .claude/rules/<< zone >>.md | << one line >> |
+| supabase | `**/src/lib/supabase/**` | .claude/rules/supabase.md | Fabriques de clients : `server` (RLS) par défaut, `admin` réservé aux webhooks et tâches de fond, types régénérés après migration |
+| tests | `**/*.test.ts`, `**/*.test.tsx`, `**/*.int.test.ts`, `**/e2e/**` | .claude/rules/tests.md | Unitaire à côté du fichier, intégration `.int.test.ts` sur Supabase local, E2E par story, `AC<n> — …` |

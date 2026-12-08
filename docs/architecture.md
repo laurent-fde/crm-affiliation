@@ -1,0 +1,68 @@
+# Architecture — crm-affiliation
+
+## Starting point
+Nouveau projet. Stack recommandée puis validée le 2026-12-08, voir `docs/decisions/` (ADR 001 à 008) et `docs/choix.md`.
+
+## Stack
+| Brique | Choix | ADR |
+|---|---|---|
+| Langage, framework | TypeScript strict, Next.js 16 (App Router), React 19, Tailwind CSS 4 | 001 |
+| Base, auth, temps réel | Supabase Cloud (Postgres, Auth, RLS, Realtime) ; Supabase local en dev (`supabase start` via OrbStack) | 002 |
+| Accès aux données | `@supabase/ssr` / `@supabase/supabase-js`, types générés, migrations SQL dans `supabase/migrations/` | 003 |
+| Hébergement | Image Docker `standalone` sur le VPS Hostinger, derrière Caddy, déployée par GitHub Actions | 004 |
+| E-mails transactionnels | SMTP Infomaniak, expéditeur `laurent@organisationvirtuelle.com`, dans Supabase Auth | 008 (remplace 005 et 007) |
+| Tests | Vitest (projets `unit` et `integration`), Playwright (Chromium) | 006 |
+| Paquets | pnpm | 001 |
+
+Décidé par les stories concernées, pas par la fondation : la file d'attente des tâches de fond (s23 imports, s19 synchro, s25 instantanés ; piste pg-boss dans un second conteneur), le service de vérification d'emails (s09).
+
+## Repo structure
+```
+src/
+  app/                 vue : pages (Server Components), Server Actions, Route Handlers (api/ = webhooks)
+  server/
+    services/          métier : règles, orchestration ; n'appelle jamais Supabase directement
+    repositories/      persistance : seul endroit qui appelle Supabase ; reçoit le client en paramètre
+  lib/
+    supabase/          fabriques de clients : server.ts (RLS, utilisateur), admin.ts (clé secrète, contourne le RLS)
+    env.ts             lecture stricte des variables d'environnement
+  test/                aides de test
+supabase/              config locale, migrations/ (schéma + politiques RLS), seed.sql
+e2e/                   specs Playwright
+deploy/                compose.yml et Caddyfile du VPS
+scripts/               smoke.sh
+.github/workflows/     deploy.yml
+```
+
+## Patterns & conventions
+Sens des dépendances : `app` → `server/services` → `server/repositories` → `lib/supabase`. Jamais l'inverse, et jamais `app` → `repositories` en sautant le service. Le cloisonnement entre domaines est porté par les politiques RLS, et le code ne le refait pas à la main. La version applicable est dans `AGENTS.local.md`, « Project conventions », et dans `.claude/rules/`.
+
+## Data model
+Modèle cible, créé story par story par des migrations (rien n'existe encore) :
+- `domains` (id, name, code fixe et unique) — s02
+- `memberships` (user_id → auth.users, domain_id nullable pour l'admin central, role : central_admin | domain_admin | domain_user, statut actif/désactivé) — s03, s05
+- `lists` (domain_id, nom, import d'origine) — s07
+- `contacts` (domain_id, email, statut de validité, statut d'usage) — unicité (domain_id, lower(email)) garantie par la base — s07, s09, s13
+- `list_contacts` (list_id, contact_id) — s07
+- `tags`, `contact_tags`, `list_tags` — s10, s11
+- `smartlead_configs` (domain_id, clé d'API chiffrée ou gardée hors des lectures client) — s17
+- `campaigns` (domain_id nullable si non rattachée, id Smartlead, stats) — s19
+- `webhook_events` (source, payload, résultat : traité | ignoré | refusé) — s13, s14, s21
+- `suppressions` (domain_id, email, raison) — s22
+- `import_jobs` (domain_id, état, progression, erreurs) — s23
+- `counter_snapshots` (domain_id, semaine, compteurs) — s25
+
+Chaque table qui porte `domain_id` a ses politiques RLS : un membre ne lit et n'écrit que son domaine, l'admin central lit tout.
+
+## Integration points
+- **Authentification** : Supabase Auth (email + mot de passe, invitation, réinitialisation), session en cookies via `@supabase/ssr`. Pas d'inscription publique.
+- **E-mails** : SMTP Infomaniak via Supabase Auth ; Mailpit en local (`http://127.0.0.1:54324`).
+- **Smartlead** : webhooks entrants (`src/app/api/webhooks/**`, client admin, authentification du webhook à vérifier en recherche) et API sortante, avec une clé par domaine.
+- **Source générique de webhooks** : s21.
+- **Vérification d'emails** : service externe choisi en s09.
+
+## Target environment
+Navigateur (application web). Production : conteneur sur le VPS Hostinger + Supabase Cloud. Environnements et déploiement : `docs/deployment.md`.
+
+## Design / UX
+Application interne, desktop d'abord. Écrans principaux : connexion, dashboard, contacts (liste filtrable, fiche), listes et imports, domaines et membres, configuration Smartlead, journal des webhooks. Direction visuelle, clair et sombre : `/ztp-design-system`.
