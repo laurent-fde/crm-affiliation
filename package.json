@@ -18,13 +18,15 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts && prettier --write src/lib/supabase/database.types.ts",
-    "db:migration": "supabase migration new",
+    "db:migration": "drizzle-kit generate --name",
     "db:types:check": "pnpm db:types && git diff --exit-code -- src/lib/supabase/database.types.ts",
-    "db:check": "bash scripts/check-migrations.sh"
+    "db:check": "bash scripts/check-migrations.sh && drizzle-kit check",
+    "db:migration:sql": "drizzle-kit generate --custom --name"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "drizzle-orm": "^0.45.4",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -37,6 +39,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "prettier": "^3.10.2",

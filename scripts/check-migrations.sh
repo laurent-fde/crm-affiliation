@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Garde-fou des migrations (docs/choix.md, « Migrations »).
-# 1. Une migration déjà présente sur la base de comparaison ne se modifie ni ne se supprime.
+# 1. Une migration .sql déjà présente sur la base de comparaison ne se modifie ni ne se supprime
+#    (le dossier meta/ de Drizzle, réécrit à chaque génération, n'est pas concerné).
 # 2. Une migration destructrice (DROP TABLE/COLUMN/SCHEMA, TRUNCATE, DELETE sans WHERE)
 #    doit porter la ligne « -- approuvé: <nom> <AAAA-MM-JJ> », écrite par l'humain qui l'a relue.
 # Usage : scripts/check-migrations.sh [base]   (base par défaut : origin/main, sinon HEAD~1)
@@ -17,7 +18,7 @@ fi
 fail=0
 
 if git rev-parse --verify -q "$base" >/dev/null; then
-  changed="$(git diff --name-status "$base" -- "$dir" | awk '$1 != "A" {print}')"
+  changed="$(git diff --name-status "$base" -- "$dir/*.sql" | awk '$1 != "A" {print}')"
   if [ -n "$changed" ]; then
     echo "KO : migration(s) existante(s) modifiée(s) ou supprimée(s) — écrire une NOUVELLE migration :" >&2
     echo "$changed" >&2
