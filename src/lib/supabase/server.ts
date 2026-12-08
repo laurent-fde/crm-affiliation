@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { requireEnv } from "@/lib/env";
+import type { Database } from "./database.types";
 
 /**
  * Client Supabase côté serveur, avec l'identité de l'utilisateur connecté (cookies) :
@@ -9,7 +10,7 @@ import { requireEnv } from "@/lib/env";
  */
 export async function createClient() {
   const cookieStore = await cookies();
-  return createServerClient(
+  return createServerClient<Database>(
     requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
     requireEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
     {
