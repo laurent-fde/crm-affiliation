@@ -1,16 +1,17 @@
 # Architecture — crm-affiliation
 
 ## Starting point
-Nouveau projet. Stack recommandée puis validée le 2026-12-08, voir `docs/decisions/` (ADR 001 à 008) et `docs/choix.md`.
+Nouveau projet. Stack recommandée puis validée le 2026-12-08, voir `docs/decisions/` (ADR 001 à 010) et `docs/choix.md`.
 
 ## Stack
 | Brique | Choix | ADR |
 |---|---|---|
 | Langage, framework | TypeScript strict, Next.js 16 (App Router), React 19, Tailwind CSS 4 | 001 |
 | Base, auth, temps réel | Supabase Cloud (Postgres, Auth, RLS, Realtime) ; Supabase local en dev (`supabase start` via OrbStack) | 002 |
+| Autorisation | RLS par domaine + matrice des rôles dans `src/server/policies/` | 010 |
 | Accès aux données | `@supabase/ssr` / `@supabase/supabase-js`, types générés, migrations SQL dans `supabase/migrations/` | 003 |
 | Hébergement | Image Docker `standalone` sur le VPS Hostinger, derrière Caddy, déployée par GitHub Actions | 004 |
-| E-mails transactionnels | SMTP Infomaniak, expéditeur `laurent@organisationvirtuelle.com`, dans Supabase Auth | 008 (remplace 005 et 007) |
+| E-mails transactionnels | Resend en SMTP de Supabase Auth, domaine d'envoi `affi.organisationvirtuelle.com` | 009 (remplace 005, 007 et 008) |
 | Tests | Vitest (projets `unit` et `integration`), Playwright (Chromium) | 006 |
 | Paquets | pnpm | 001 |
 
@@ -21,6 +22,7 @@ Décidé par les stories concernées, pas par la fondation : la file d'attente d
 src/
   app/                 vue : pages (Server Components), Server Actions, Route Handlers (api/ = webhooks)
   server/
+    policies/          autorisation : matrice rôle → actions, appelée par les services (ADR 010)
     services/          métier : règles, orchestration ; n'appelle jamais Supabase directement
     repositories/      persistance : seul endroit qui appelle Supabase ; reçoit le client en paramètre
   lib/
@@ -35,12 +37,12 @@ scripts/               smoke.sh
 ```
 
 ## Patterns & conventions
-Sens des dépendances : `app` → `server/services` → `server/repositories` → `lib/supabase`. Jamais l'inverse, et jamais `app` → `repositories` en sautant le service. Le cloisonnement entre domaines est porté par les politiques RLS, et le code ne le refait pas à la main. La version applicable est dans `AGENTS.local.md`, « Project conventions », et dans `.claude/rules/`.
+Sens des dépendances : `app` → `server/services` → `server/repositories` → `lib/supabase`, et les services appellent `server/policies` avant d'agir. Jamais l'inverse, et jamais `app` → `repositories` en sautant le service. Le cloisonnement entre domaines est porté par les politiques RLS ; les droits par rôle, par la matrice de `server/policies` (ADR 010). La version applicable est dans `AGENTS.local.md`, « Project conventions », et dans `.claude/rules/`.
 
 ## Data model
 Modèle cible, créé story par story par des migrations (rien n'existe encore) :
 - `domains` (id, name, code fixe et unique) — s02
-- `memberships` (user_id → auth.users, domain_id nullable pour l'admin central, role : central_admin | domain_admin | domain_user, statut actif/désactivé) — s03, s05
+- `memberships` (user_id → auth.users, unique : un utilisateur = un seul domaine ; domain_id nullable pour l'admin central, role : central_admin | domain_admin | domain_user, statut actif/désactivé) — s03, s05
 - `lists` (domain_id, nom, import d'origine) — s07
 - `contacts` (domain_id, email, statut de validité, statut d'usage) — unicité (domain_id, lower(email)) garantie par la base — s07, s09, s13
 - `list_contacts` (list_id, contact_id) — s07
@@ -56,7 +58,7 @@ Chaque table qui porte `domain_id` a ses politiques RLS : un membre ne lit et n'
 
 ## Integration points
 - **Authentification** : Supabase Auth (email + mot de passe, invitation, réinitialisation), session en cookies via `@supabase/ssr`. Pas d'inscription publique.
-- **E-mails** : SMTP Infomaniak via Supabase Auth ; Mailpit en local (`http://127.0.0.1:54324`).
+- **E-mails** : Resend via le SMTP de Supabase Auth ; Mailpit en local (`http://127.0.0.1:54324`).
 - **Smartlead** : webhooks entrants (`src/app/api/webhooks/**`, client admin, authentification du webhook à vérifier en recherche) et API sortante, avec une clé par domaine.
 - **Source générique de webhooks** : s21.
 - **Vérification d'emails** : service externe choisi en s09.

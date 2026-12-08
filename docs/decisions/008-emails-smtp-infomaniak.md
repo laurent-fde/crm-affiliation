@@ -1,6 +1,6 @@
 # ADR 008 — E-mails transactionnels : SMTP Infomaniak, expéditeur laurent@organisationvirtuelle.com
 
-- Status: accepted
+- Status: superseded by ADR 009
 - Date: 2026-12-08
 - Scope: framing
 - Supersedes: ADR 007

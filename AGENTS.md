@@ -442,8 +442,9 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 ## Project conventions
 
 ### Stack et structure
-- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 006). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
+- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 010). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
 - Trois couches, dépendances dans un seul sens : `src/app` (vue) → `src/server/services` (métier) → `src/server/repositories` (persistance) → `src/lib/supabase` (clients). Une page ou une Server Action n'appelle jamais un repository ni Supabase directement.
+- Autorisation (ADR 010) : la matrice rôle → actions vit dans `src/server/policies/`, un fichier par domaine fonctionnel. Un service appelle la policy avant d'agir, sur l'objet précis (ce contact, ce domaine), jamais sur un type seul. Aucune règle de rôle ailleurs.
 - Un fichier de service et un fichier de repository par domaine fonctionnel, nommés en kebab-case : `src/server/services/contacts.ts`, `src/server/repositories/contacts.ts`.
 - Webhooks entrants : Route Handlers sous `src/app/api/webhooks/<source>/route.ts`.
 - Alias d'import `@/` = `src/`.
