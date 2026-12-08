@@ -442,7 +442,7 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 ## Project conventions
 
 ### Stack et structure
-- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 010). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
+- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 011). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
 - Trois couches, dépendances dans un seul sens : `src/app` (vue) → `src/server/services` (métier) → `src/server/repositories` (persistance) → `src/lib/supabase` (clients). Une page ou une Server Action n'appelle jamais un repository ni Supabase directement.
 - Autorisation (ADR 010) : la matrice rôle → actions vit dans `src/server/policies/`, un fichier par domaine fonctionnel. Un service appelle la policy avant d'agir, sur l'objet précis (ce contact, ce domaine), jamais sur un type seul. Aucune règle de rôle ailleurs.
 - Un fichier de service et un fichier de repository par domaine fonctionnel, nommés en kebab-case : `src/server/services/contacts.ts`, `src/server/repositories/contacts.ts`.
@@ -452,8 +452,8 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 ### Données et sécurité
 - Le cloisonnement entre domaines vit dans les politiques RLS de la base, jamais seulement dans le code. Toute table qui porte `domain_id` reçoit ses politiques dans la même migration que sa création.
 - Une règle d'unicité ou d'intégrité est une contrainte SQL (exemple : unicité `(domain_id, lower(email))` sur les contacts), pas un contrôle dans le code.
-- Schéma, politiques et fonctions SQL : uniquement par migration, `pnpm exec supabase migration new <nom>`, puis `pnpm db:reset` en local. Une migration reste compatible avec la version précédente de l'app (ajouter avant de retirer).
-- Migrations : une migration appliquée ne se modifie jamais, une correction est une nouvelle migration. Créer avec `pnpm db:migration <nom>`, jamais en inventant le nom ou l'horodatage. Ne jamais toucher à la table de suivi des migrations ni lancer `supabase db push` hors de la CI. Après chaque migration : `pnpm db:reset`, `pnpm db:types`, `pnpm db:check`, et commiter la migration avec `database.types.ts`.
+- Schéma (ADR 011) : la seule source est `src/server/db/schema.ts` (Drizzle). Toute table qui porte `domain_id` y appelle `.enableRLS()` et y déclare ses `pgPolicy`. Les requêtes de l'application passent uniquement par le client Supabase, jamais par Drizzle.
+- Migrations : une migration appliquée ne se modifie jamais, une correction est une nouvelle migration. Modifier le schéma puis générer avec `pnpm db:migration <nom>` ; ce que le schéma n'exprime pas (fonction, trigger, temps réel) passe par `pnpm db:migration:sql <nom>`, puis le SQL est écrit dans le fichier créé. Jamais de fichier de migration ni de `meta/` écrit ou modifié à la main. Jamais `drizzle-kit push` ni `drizzle-kit migrate`, jamais `supabase db push` hors de la CI. Après chaque migration : `pnpm db:reset`, `pnpm db:types`, `pnpm db:check`, et commiter la migration avec `database.types.ts`.
 - Migration destructrice (`DROP TABLE/COLUMN/SCHEMA`, `TRUNCATE`, `DELETE` sans `WHERE`) : s'arrêter et demander l'accord de Laurent ; c'est lui qui ajoute la ligne `-- approuvé: <nom> <AAAA-MM-JJ>`, jamais l'agent. Sans elle, `pnpm db:check` et la CI refusent.
 - Chaque PR qui contient une migration la résume en français (tables, contraintes, qui a le droit de quoi) : Laurent ne lit pas le SQL, il valide ce résumé.
 - Le client `admin` (clé secrète) est réservé aux webhooks et aux tâches de fond.

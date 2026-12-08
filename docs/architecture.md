@@ -1,7 +1,7 @@
 # Architecture — crm-affiliation
 
 ## Starting point
-Nouveau projet. Stack recommandée puis validée le 2026-12-08, voir `docs/decisions/` (ADR 001 à 010) et `docs/choix.md`.
+Nouveau projet. Stack recommandée puis validée le 2026-12-08, voir `docs/decisions/` (ADR 001 à 011) et `docs/choix.md`.
 
 ## Stack
 | Brique | Choix | ADR |
@@ -9,7 +9,8 @@ Nouveau projet. Stack recommandée puis validée le 2026-12-08, voir `docs/decis
 | Langage, framework | TypeScript strict, Next.js 16 (App Router), React 19, Tailwind CSS 4 | 001 |
 | Base, auth, temps réel | Supabase Cloud (Postgres, Auth, RLS, Realtime) ; Supabase local en dev (`supabase start` via OrbStack) | 002 |
 | Autorisation | RLS par domaine + matrice des rôles dans `src/server/policies/` | 010 |
-| Accès aux données | `@supabase/ssr` / `@supabase/supabase-js`, types générés, migrations SQL dans `supabase/migrations/` | 003 |
+| Schéma et migrations | Drizzle (`src/server/db/schema.ts`), migrations générées par drizzle-kit dans `supabase/migrations/`, appliquées par le CLI Supabase | 011 |
+| Requêtes | `@supabase/ssr` / `@supabase/supabase-js`, typés par `supabase gen types` (RLS sur chaque requête) | 011 |
 | Hébergement | Image Docker `standalone` sur le VPS Hostinger, derrière Caddy, déployée par GitHub Actions | 004 |
 | E-mails transactionnels | Resend en SMTP de Supabase Auth, domaine d'envoi `affi.organisationvirtuelle.com` | 009 (remplace 005, 007 et 008) |
 | Tests | Vitest (projets `unit` et `integration`), Playwright (Chromium) | 006 |
@@ -25,11 +26,13 @@ src/
     policies/          autorisation : matrice rôle → actions, appelée par les services (ADR 010)
     services/          métier : règles, orchestration ; n'appelle jamais Supabase directement
     repositories/      persistance : seul endroit qui appelle Supabase ; reçoit le client en paramètre
+    db/schema.ts       schéma Drizzle : tables, contraintes, RLS et politiques (ADR 011)
   lib/
     supabase/          fabriques de clients : server.ts (RLS, utilisateur), admin.ts (clé secrète, contourne le RLS)
     env.ts             lecture stricte des variables d'environnement
   test/                aides de test
-supabase/              config locale, migrations/ (schéma + politiques RLS), seed.sql (local uniquement)
+supabase/              config locale, migrations/ (générées par drizzle-kit, + meta/ de suivi Drizzle), seed.sql (local uniquement)
+drizzle.config.ts      configuration drizzle-kit (génération seulement)
 e2e/                   specs Playwright
 deploy/                compose.yml et Caddyfile du VPS
 scripts/               smoke.sh, check-migrations.sh

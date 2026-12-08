@@ -44,15 +44,17 @@ Un seul business sur l'instance. Chaque domaine est un espace isolé. Un utilisa
 - **Option écartée** : SQLite / Turso, sans RLS ni temps réel.
 
 ## ORM
-- **Choix** : pas d'ORM. Le client Supabase (`@supabase/ssr`), typé par les types générés depuis le schéma (`pnpm db:types` → `src/lib/supabase/database.types.ts`).
-- **Raison** : chaque requête passe avec l'identité de l'utilisateur, donc le RLS s'applique toujours. Les types générés font bloquer par `tsc` une colonne inventée.
-- **Option écartée** : Drizzle ou Prisma en connexion directe, qui contourne le RLS et obligerait à refaire le cloisonnement dans le code. Les politiques RLS s'écriraient de toute façon en SQL.
+- **Choix** : Drizzle pour le schéma et la génération des migrations ; le client Supabase (`@supabase/ssr`) pour toutes les requêtes, typé par les types générés depuis la base (`pnpm db:types`).
+- **Raison** : le schéma se lit en TypeScript (`src/server/db/schema.ts`), RLS et politiques compris, et les migrations sont générées par l'outil au lieu d'être écrites à la main. Les requêtes passent par le client Supabase, avec l'identité de l'utilisateur : le RLS s'applique toujours.
+- **Options écartées** : Drizzle pour les requêtes aussi, dont la connexion directe contourne le RLS ; aucun ORM, qui obligeait l'agent à écrire chaque migration en SQL. Essai de compatibilité Drizzle + Supabase validé sur un projet jetable le 2026-12-08.
+
+Détail : ADR 011 (remplace l'ADR 003).
 
 ## Migrations
-- **Outil** : le CLI Supabase. Les migrations sont des fichiers SQL versionnés dans `supabase/migrations/`, écrits par l'agent.
-- **Créer** : `pnpm db:migration <nom>` crée le fichier horodaté, puis on écrit le SQL dedans.
+- **Outils** : drizzle-kit génère, le CLI Supabase applique. Les migrations sont des fichiers SQL versionnés dans `supabase/migrations/`.
+- **Créer** : modifier `src/server/db/schema.ts`, puis `pnpm db:migration <nom>` génère le fichier SQL. Pour ce que le schéma n'exprime pas (fonction, trigger, temps réel) : `pnpm db:migration:sql <nom>` crée un fichier vide à remplir.
 - **Appliquer en local** : `pnpm db:reset`, qui rejoue toutes les migrations et `supabase/seed.sql` sur le Supabase local, puis `pnpm db:types`.
-- **Contrôler** : `pnpm db:check` (aucune migration existante modifiée, aucune migration destructrice sans approbation) et `pnpm db:types:check` (types à jour avec le schéma).
-- **Appliquer en prod** : uniquement par la CI, dans `deploy.yml` : garde-fou des migrations, puis `supabase db push`, avant le déploiement de l'app. Personne ne touche la base de prod à la main.
+- **Contrôler** : `pnpm db:check` (aucune migration existante modifiée, aucune destructrice sans approbation, schéma et suivi Drizzle cohérents) et `pnpm db:types:check` (types à jour).
+- **Appliquer en prod** : uniquement par la CI, dans `deploy.yml` : garde-fou des migrations, puis `supabase db push`, avant le déploiement de l'app. Personne ne touche la base de prod à la main ; `drizzle-kit push` et `drizzle-kit migrate` sont interdits.
 - **Règle** : une migration appliquée ne se modifie jamais ; une correction est une nouvelle migration.
 - **Relecture sans SQL** : chaque migration est résumée en français dans la PR (tables, règles, qui a le droit de quoi). Laurent valide le sens ; les tests d'intégration vérifient que le SQL fait ce que dit le résumé.

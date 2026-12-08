@@ -1,6 +1,6 @@
 # ADR 003 — Accès aux données : client Supabase typé et migrations SQL, sans ORM
 
-- Status: accepted
+- Status: superseded by ADR 011
 - Date: 2026-12-08
 - Scope: framing
 
