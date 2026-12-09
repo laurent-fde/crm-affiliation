@@ -52,7 +52,7 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: |
           pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_REF"
-          pnpm exec supabase db push
+          pnpm exec supabase db push --remote
 
       - name: Déployer sur le VPS
         uses: appleboy/ssh-action@v1
