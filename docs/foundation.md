@@ -19,7 +19,7 @@ Exécuté le 2026-12-08 sur une copie propre du dépôt (fichiers suivis et non 
 | 9 | "Project conventions" in AGENTS.local.md describe the real code, as rules | — | yes : 3 couches présentes dans `src/` ; services et repositories encore vides, leurs règles s'appliquent dès le premier fichier |
 | 10 | "Project profile" in AGENTS.local.md is filled | — | yes : web app · browser · browser via playwright · playwright |
 | 11 | Every structural choice has an ADR in docs/decisions/ | — | 001 Next.js + TS · 002 Supabase Cloud · 003 accès aux données sans ORM (remplacé par 011) · 004 VPS Docker + GitHub Actions · 005 Resend (remplacé) · 006 Vitest + Playwright · 007 SMTP Hostinger (remplacé) · 008 SMTP Infomaniak (remplacé) · 009 Resend · 010 autorisation (RLS + policies) · 011 schéma et migrations Drizzle, requêtes par le client Supabase |
-| 12 | docs/deployment.md defines production, the trigger, the smoke test and the rollback | — | yes ; premier déploiement vert le 2026-12-10 ; reste 1 point ouvert (vérification Resend), qui bloque seulement s03 et s04 |
+| 12 | docs/deployment.md defines production, the trigger, the smoke test and the rollback | — | yes ; premier déploiement vert le 2026-12-10 ; aucun point ouvert (Resend vérifié, invitation de test reçue) |
 | 13 | Zone rules posed in .claude/rules/ | `install.sh --check` | ✅ matches the method · 2 zones : supabase, tests. services, repositories et app n'ont pas encore de code, donc pas d'ancre : pas de rule pour l'instant |
 
 ## Red items

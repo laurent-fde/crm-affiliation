@@ -38,9 +38,9 @@ What a rollback does NOT undo:
 - **Les e-mails envoyés** (invitations, mots de passe) et **les appels à Smartlead** (contacts poussés en campagne) : ils sont irréversibles, à corriger côté Smartlead si besoin.
 
 ## Open points
-Points 1 à 4 faits et vérifiés : premier déploiement complet vert le 2026-12-10 (run GitHub Actions 48516718364 : contrôles, image GHCR, migrations, VPS, smoke test).
+Les 5 points sont faits et vérifiés : premier déploiement complet vert le 2026-12-10 (run GitHub Actions 48516718364 : contrôles, image GHCR, migrations, VPS, smoke test). Aucun point ouvert ne bloque un ship.
 1. **Sous-domaine** : enregistrement A `affi` → `72.62.236.150` chez PlanetHoster ; variable GitHub `PROD_URL` posée.
 2. **Caddy** : bloc `affi.organisationvirtuelle.com`, certificat Let's Encrypt obtenu le 2026-12-08 (expire le 2027-03-08, renouvelé par Caddy). Caddy 2.6.2 est ancien et son repli ZeroSSL ne marche plus : le mettre à jour avant mars 2027.
 3. **VPS** : utilisateur `deploy` (groupe docker), `/opt/crm-affiliation/compose.yml` et `.env.production` (droits 600), 8 secrets GitHub posés ; l'image GHCR se télécharge.
 4. **Supabase Cloud** : projet `icrirtayofhsqcbirxsk`, formule gratuite (sans sauvegarde, risque accepté : voir `docs/choix.md`), inscription publique désactivée.
-5. **Messagerie Resend** (ADR 009) — reste ouvert : domaine `affi.organisationvirtuelle.com` partiellement vérifié (DKIM et CNAME validés ; MX et TXT de `send.affi` publiés, en attente chez Resend), clé d'envoi seule saisie dans le SMTP Supabase. Reste : vérification complète, puis une invitation de test reçue. Bloque le ship de s03 et s04 seulement.
+5. **Messagerie Resend** (ADR 009) : domaine `affi.organisationvirtuelle.com` vérifié chez Resend le 2026-12-10 (DKIM, MX et SPF de `send.affi`, CNAME), clé d'envoi saisie dans le SMTP Supabase ; une invitation de test a été reçue.
