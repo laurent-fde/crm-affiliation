@@ -3,7 +3,7 @@
 ## Architecture
 - **Choix** : un seul projet Next.js + TypeScript, en 3 couches (vue → services → repositories), avec Supabase Cloud (Postgres, Auth, RLS, Realtime), déployé en Docker sur le VPS Hostinger.
 - **Raison** : le cloisonnement entre domaines vit dans la base (RLS), donc aucune story ne peut l'oublier. Auth fournit l'invitation et le mot de passe oublié. Un seul code à relire et à déployer, sur une stack que les agents maîtrisent.
-- **Option écartée** : Supabase auto-hébergé sur le VPS. Gratuit, mais sauvegardes, mises à jour et sécurité de la base seraient à notre charge, ce qui est trop risqué avant le 25/12.
+- **Option écartée** : Supabase auto-hébergé sur le VPS. Gratuit, mais mises à jour, sécurité et exploitation de la base, de l'Auth et du temps réel seraient à notre charge, ce qui est trop risqué avant le 25/12. (Les sauvegardes ne départagent pas : la formule gratuite de Supabase Cloud n'en a pas non plus, voir « Base de données ».)
 
 Détail : ADR 001 à 004 dans `docs/decisions/`.
 
