@@ -40,12 +40,13 @@ Un seul business sur l'instance. Chaque domaine est un espace isolé. Un utilisa
 
 ## Base de données
 - **Choix** : Postgres, géré par Supabase Cloud (Supabase local en développement).
-- **Raison** : des données reliées entre elles (domaines, contacts, listes, tags, campagnes), le RLS exigé par le choix d'autorisation (ADR 010), et les sauvegardes gérées par Supabase.
+- **Raison** : des données reliées entre elles (domaines, contacts, listes, tags, campagnes), et le RLS exigé par le choix d'autorisation (ADR 010).
 - **Option écartée** : SQLite / Turso, sans RLS ni temps réel.
+- **Sauvegardes** : aucune. Le plan gratuit de Supabase n'en fournit pas, et ce risque est accepté (décision de Laurent, 2026-12-10). Une donnée perdue ou abîmée en production ne se récupère pas. À revoir si des données réelles et importantes y entrent (plan Pro, ou export quotidien depuis le VPS).
 
 ## ORM
 - **Choix** : Drizzle pour le schéma et la génération des migrations ; le client Supabase (`@supabase/ssr`) pour toutes les requêtes, typé par les types générés depuis la base (`pnpm db:types`).
-- **Raison** : le schéma se lit en TypeScript (`src/server/db/schema.ts`), RLS et politiques compris, et les migrations sont générées par l'outil au lieu d'être écrites à la main. Les requêtes passent par le client Supabase, avec l'identité de l'utilisateur : le RLS s'applique toujours.
+- **Raison** : le schéma se lit en TypeScript (`src/server/db/schema.ts`), RLS et politiques compris (seule la condition de chaque politique reste une courte expression SQL), et les migrations sont générées par l'outil au lieu d'être écrites à la main. Les requêtes passent par le client Supabase, avec l'identité de l'utilisateur : le RLS s'applique toujours.
 - **Options écartées** : Drizzle pour les requêtes aussi, dont la connexion directe contourne le RLS ; aucun ORM, qui obligeait l'agent à écrire chaque migration en SQL. Essai de compatibilité Drizzle + Supabase validé sur un projet jetable le 2026-12-08.
 
 Détail : ADR 011 (remplace l'ADR 003).
@@ -54,7 +55,7 @@ Détail : ADR 011 (remplace l'ADR 003).
 - **Outils** : drizzle-kit génère, le CLI Supabase applique. Les migrations sont des fichiers SQL versionnés dans `supabase/migrations/`.
 - **Créer** : modifier `src/server/db/schema.ts`, puis `pnpm db:migration <nom>` génère le fichier SQL. Pour ce que le schéma n'exprime pas (fonction, trigger, temps réel) : `pnpm db:migration:sql <nom>` crée un fichier vide à remplir.
 - **Appliquer en local** : `pnpm db:reset`, qui rejoue toutes les migrations et `supabase/seed.sql` sur le Supabase local, puis `pnpm db:types`.
-- **Contrôler** : `pnpm db:check` (aucune migration existante modifiée, aucune destructrice sans approbation, schéma et suivi Drizzle cohérents) et `pnpm db:types:check` (types à jour).
-- **Appliquer en prod** : uniquement par la CI, dans `deploy.yml` : garde-fou des migrations, puis `supabase db push`, avant le déploiement de l'app. Personne ne touche la base de prod à la main ; `drizzle-kit push` et `drizzle-kit migrate` sont interdits.
+- **Contrôler** : `pnpm db:check` (aucune migration existante modifiée, aucune destructrice sans approbation, schéma et suivi Drizzle cohérents) et `pnpm db:types:check` (types à jour). Ce dernier a besoin du Supabase local : il ne tourne pas en CI, seulement en local et dans le cycle de chaque story.
+- **Appliquer en prod** : uniquement par la CI, dans `deploy.yml` : garde-fou des migrations, puis `supabase db push --remote`, avant le déploiement de l'app. Personne ne touche la base de prod à la main ; `drizzle-kit push` et `drizzle-kit migrate` sont interdits.
 - **Règle** : une migration appliquée ne se modifie jamais ; une correction est une nouvelle migration.
 - **Relecture sans SQL** : chaque migration est résumée en français dans la PR (tables, règles, qui a le droit de quoi). Laurent valide le sens ; les tests d'intégration vérifient que le SQL fait ce que dit le résumé.
