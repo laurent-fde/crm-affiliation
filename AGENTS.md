@@ -448,6 +448,13 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 - Un fichier de service et un fichier de repository par domaine fonctionnel, nommés en kebab-case : `src/server/services/contacts.ts`, `src/server/repositories/contacts.ts`.
 - Webhooks entrants : Route Handlers sous `src/app/api/webhooks/<source>/route.ts`.
 - Alias d'import `@/` = `src/`.
+- Nommage : code en anglais, interface en français. Fichiers en kebab-case, composants en PascalCase, fonctions et variables en camelCase (un verbe pour une fonction), Server Actions suffixées `Action`. Tables et colonnes en snake_case, tables au pluriel.
+
+### Vue et routes
+- Routes : groupes `src/app/(public)/` et `src/app/(app)/`, adresses en français en kebab-case (`/domaines`, `/mot-de-passe-oublie`). `proxy.ts` redirige vers `/connexion` sans session ; le service revérifie toujours l'utilisateur et ses droits.
+- Appels client-serveur : lecture depuis le composant serveur via un service, modification par Server Action. Route Handlers réservés aux webhooks. Pas de `fetch` du navigateur vers notre serveur (seule exception : le temps réel de s24, qui écoute Supabase).
+- Formulaires : un `<form>` HTML relié à une Server Action, erreurs affichées avec `useActionState`. Pas de bibliothèque de formulaire.
+- Cache : aucun par défaut ; après une modification, la Server Action rafraîchit la page concernée. Un cache seulement sur une lenteur mesurée et écrite dans le plan.
 
 ### Données et sécurité
 - Le cloisonnement entre domaines vit dans les politiques RLS de la base, jamais seulement dans le code. Toute table qui porte `domain_id` reçoit ses politiques dans la même migration que sa création.
@@ -462,7 +469,14 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 
 ### Erreurs
 - Un service renvoie un résultat typé (`{ ok: true, data } | { ok: false, error }`) pour une erreur métier attendue, et lève une exception pour une panne. Un message d'erreur montré à l'utilisateur est en français.
+- Validation (ADR 012) : `zod`, un schéma par domaine fonctionnel dans `src/server/services/<domaine>.schema.ts`, validé dans le service ; une erreur de validation devient un résultat typé avec un message en français. L'unicité reste une contrainte SQL.
 - Une intégration externe absente ou non configurée (clé Smartlead manquante) désactive la fonction et l'affiche, sans exception.
+
+### Intégrations et utilitaires
+- Helpers : dans `src/lib/`, à plat, un fichier par sujet (`src/lib/format-date.ts`).
+- Logger (ADR 013) : `pino`, une seule instance dans `src/lib/logger.ts`, niveaux info, warn et error. Toute exception est tracée en error ; champs sensibles masqués (`redact`), jamais de secret dans un log. Le réglage Next est à vérifier par la première story qui l'installe.
+- Singleton : une instance unique pour le logger et le client `admin`. Le client `server` est recréé à chaque requête (il porte la session).
+- Adapters : un fichier par service externe, `src/server/integrations/<service>.ts` (smartlead, resend), seul à connaître son API, remplacé par un faux dans les tests. Une clé absente désactive la fonction (voir « Erreurs »).
 
 ### Tests
 - Où va chaque test : rule `.claude/rules/tests.md`. Intégration : Supabase local démarré (`pnpm db:start`).

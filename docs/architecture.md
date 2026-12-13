@@ -11,6 +11,8 @@ Nouveau projet. Stack recommandée puis validée le 2026-12-08, voir `docs/decis
 | Autorisation | RLS par domaine + matrice des rôles dans `src/server/policies/` | 010 |
 | Schéma et migrations | Drizzle (`src/server/db/schema.ts`), migrations générées par drizzle-kit dans `supabase/migrations/`, appliquées par le CLI Supabase | 011 |
 | Requêtes | `@supabase/ssr` / `@supabase/supabase-js`, typés par `supabase gen types` (RLS sur chaque requête) | 011 |
+| Validation | `zod`, un schéma par domaine fonctionnel (`src/server/services/<domaine>.schema.ts`), validé dans le service | 012 |
+| Logs | `pino`, une instance dans `src/lib/logger.ts`, champs sensibles masqués (`redact`) | 013 |
 | Hébergement | Image Docker `standalone` sur le VPS Hostinger, derrière Caddy, déployée par GitHub Actions | 004 |
 | E-mails transactionnels | Resend en SMTP de Supabase Auth, domaine d'envoi `affi.organisationvirtuelle.com` | 009 (remplace 005, 007 et 008) |
 | Tests | Vitest (projets `unit` et `integration`), Playwright (Chromium) | 006 |
