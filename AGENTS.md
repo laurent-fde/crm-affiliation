@@ -458,6 +458,7 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 - Chaque PR qui contient une migration la résume en français (tables, contraintes, qui a le droit de quoi) : Laurent ne lit pas le SQL, il valide ce résumé.
 - Le client `admin` (clé secrète) est réservé aux webhooks et aux tâches de fond.
 - Variables d'environnement : lues avec `requireEnv`, documentées dans `.env.example`, valeurs dans `.env.local` (jamais commité).
+- Fichiers secrets `.env*` (sauf `.env.example`) : l'agent ne les lit, ne les affiche et ne les modifie jamais, ni par ses outils ni par le terminal. La seule action permise est la copie de `.env.local` dans un worktree (`cp <…>/.env.local .worktrees/<id>/`) ; le hook `.claude/hooks/protect-env.sh` bloque tout le reste.
 
 ### Erreurs
 - Un service renvoie un résultat typé (`{ ok: true, data } | { ok: false, error }`) pour une erreur métier attendue, et lève une exception pour une panne. Un message d'erreur montré à l'utilisateur est en français.
