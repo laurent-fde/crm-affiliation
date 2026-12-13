@@ -1,0 +1,9 @@
+# Garde-fous AG-08, couche 1 : pas de push direct sur main, build et intégration verts.
+set -e
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$branch" = "main" ]; then
+  echo "Push direct sur main refusé. Pousse une branche et ouvre une PR." >&2
+  exit 1
+fi
+pnpm build
+pnpm test:integration

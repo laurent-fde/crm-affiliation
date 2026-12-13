@@ -21,7 +21,8 @@
     "db:migration": "drizzle-kit generate --name",
     "db:types:check": "pnpm db:types && git diff --exit-code -- src/lib/supabase/database.types.ts",
     "db:check": "bash scripts/check-migrations.sh && drizzle-kit check",
-    "db:migration:sql": "drizzle-kit generate --custom --name"
+    "db:migration:sql": "drizzle-kit generate --custom --name",
+    "prepare": "husky"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -33,6 +34,8 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
@@ -42,6 +45,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "husky": "^9.1.7",
     "prettier": "^3.10.2",
     "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",

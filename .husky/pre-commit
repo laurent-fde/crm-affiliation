@@ -1,0 +1,8 @@
+# Garde-fous AG-08, couche 1 : chaque commande se termine (aucun mode watch).
+set -e
+pnpm lint
+pnpm typecheck
+pnpm format:check
+pnpm test:unit
+bash scripts/check-migrations.sh
+gitleaks git --pre-commit --staged --redact --no-banner
