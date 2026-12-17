@@ -441,45 +441,20 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 
 ## Project conventions
 
-### Stack et structure
-- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 011). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
-- Trois couches, dépendances dans un seul sens : `src/app` (vue) → `src/server/services` (métier) → `src/server/repositories` (persistance) → `src/lib/supabase` (clients). Une page ou une Server Action n'appelle jamais un repository ni Supabase directement.
-- Autorisation (ADR 010) : la matrice rôle → actions vit dans `src/server/policies/`, un fichier par domaine fonctionnel. Un service appelle la policy avant d'agir, sur l'objet précis (ce contact, ce domaine), jamais sur un type seul. Aucune règle de rôle ailleurs.
-- Un fichier de service et un fichier de repository par domaine fonctionnel, nommés en kebab-case : `src/server/services/contacts.ts`, `src/server/repositories/contacts.ts`.
-- Webhooks entrants : Route Handlers sous `src/app/api/webhooks/<source>/route.ts`.
-- Alias d'import `@/` = `src/`.
-- Nommage : code en anglais, interface en français. Fichiers en kebab-case, composants en PascalCase, fonctions et variables en camelCase (un verbe pour une fonction), Server Actions suffixées `Action`. Tables et colonnes en snake_case, tables au pluriel.
+Le générique (couches, nommage, erreurs, données, tests) vit dans les rules par couche de `.claude/rules/`, indexées sous « Zone rules » : lire la rule d'une zone avant d'en modifier un fichier. Ici ne reste que le propre à ce projet.
 
-### Vue et routes
-- Routes : groupes `src/app/(public)/` et `src/app/(app)/`, adresses en français en kebab-case (`/domaines`, `/mot-de-passe-oublie`). `proxy.ts` redirige vers `/connexion` sans session ; le service revérifie toujours l'utilisateur et ses droits.
-- Appels client-serveur : lecture depuis le composant serveur via un service, modification par Server Action. Route Handlers réservés aux webhooks. Pas de `fetch` du navigateur vers notre serveur (seule exception : le temps réel de s24, qui écoute Supabase).
-- Formulaires : un `<form>` HTML relié à une Server Action, erreurs affichées avec `useActionState`. Pas de bibliothèque de formulaire.
-- Cache : aucun par défaut ; après une modification, la Server Action rafraîchit la page concernée. Un cache seulement sur une lenteur mesurée et écrite dans le plan.
+### Stack et décisions
+- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 011). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
+- Décisions appliquées par les rules : autorisation en deux endroits, RLS et policies (ADR 010) ; schéma Drizzle et migrations (ADR 011) ; validation `zod` (ADR 012) ; logger `pino` (ADR 013, le réglage Next est à vérifier par la première story qui l'installe).
+- Cloisonnement : le périmètre est le domaine, colonne `domain_id` (le `<tenant>_id` des rules). Exemple de contrainte : unicité `(domain_id, lower(email))` sur les contacts. Exemple de nommage : `src/server/services/contacts.ts`.
+- Routes : connexion sur `/connexion`, exemple d'adresse `/domaines`. Seule exception au « pas de `fetch` du navigateur » : le temps réel de s24, qui écoute Supabase.
+- Intégrations externes : `smartlead` et `resend` (`src/server/integrations/<service>.ts`). Une clé Smartlead manquante désactive la fonction, sans exception.
 
 ### Données et sécurité
-- Le cloisonnement entre domaines vit dans les politiques RLS de la base, jamais seulement dans le code. Toute table qui porte `domain_id` reçoit ses politiques dans la même migration que sa création.
-- Une règle d'unicité ou d'intégrité est une contrainte SQL (exemple : unicité `(domain_id, lower(email))` sur les contacts), pas un contrôle dans le code.
-- Schéma (ADR 011) : la seule source est `src/server/db/schema.ts` (Drizzle). Toute table qui porte `domain_id` y appelle `.enableRLS()` et y déclare ses `pgPolicy`. Les requêtes de l'application passent uniquement par le client Supabase, jamais par Drizzle.
-- Migrations : une migration appliquée ne se modifie jamais, une correction est une nouvelle migration. Modifier le schéma puis générer avec `pnpm db:migration <nom>` ; ce que le schéma n'exprime pas (fonction, trigger, temps réel) passe par `pnpm db:migration:sql <nom>`, puis le SQL est écrit dans le fichier créé. Jamais de fichier de migration ni de `meta/` écrit ou modifié à la main. Jamais `drizzle-kit push` ni `drizzle-kit migrate`, jamais `supabase db push` hors de la CI. Après chaque migration : `pnpm db:reset`, `pnpm db:types`, `pnpm db:check`, et commiter la migration avec `database.types.ts`.
 - Migration destructrice (`DROP TABLE/COLUMN/SCHEMA`, `TRUNCATE`, `DELETE` sans `WHERE`) : s'arrêter et demander l'accord de Laurent ; c'est lui qui ajoute la ligne `-- approuvé: <nom> <AAAA-MM-JJ>`, jamais l'agent. Sans elle, `pnpm db:check` et la CI refusent.
 - Chaque PR qui contient une migration la résume en français (tables, contraintes, qui a le droit de quoi) : Laurent ne lit pas le SQL, il valide ce résumé.
-- Le client `admin` (clé secrète) est réservé aux webhooks et aux tâches de fond.
-- Variables d'environnement : lues avec `requireEnv`, documentées dans `.env.example`, valeurs dans `.env.local` (jamais commité).
+- Variables d'environnement : documentées dans `.env.example`, valeurs dans `.env.local` (jamais commité).
 - Fichiers secrets `.env*` (sauf `.env.example`) : l'agent ne les lit, ne les affiche et ne les modifie jamais, ni par ses outils ni par le terminal. La seule action permise est la copie de `.env.local` dans un worktree (`cp <…>/.env.local .worktrees/<id>/`) ; le hook `.claude/hooks/protect-env.sh` bloque tout le reste.
-
-### Erreurs
-- Un service renvoie un résultat typé (`{ ok: true, data } | { ok: false, error }`) pour une erreur métier attendue, et lève une exception pour une panne. Un message d'erreur montré à l'utilisateur est en français.
-- Validation (ADR 012) : `zod`, un schéma par domaine fonctionnel dans `src/server/services/<domaine>.schema.ts`, validé dans le service ; une erreur de validation devient un résultat typé avec un message en français. L'unicité reste une contrainte SQL.
-- Une intégration externe absente ou non configurée (clé Smartlead manquante) désactive la fonction et l'affiche, sans exception.
-
-### Intégrations et utilitaires
-- Helpers : dans `src/lib/`, à plat, un fichier par sujet (`src/lib/format-date.ts`).
-- Logger (ADR 013) : `pino`, une seule instance dans `src/lib/logger.ts`, niveaux info, warn et error. Toute exception est tracée en error ; champs sensibles masqués (`redact`), jamais de secret dans un log. Le réglage Next est à vérifier par la première story qui l'installe.
-- Singleton : une instance unique pour le logger et le client `admin`. Le client `server` est recréé à chaque requête (il porte la session).
-- Adapters : un fichier par service externe, `src/server/integrations/<service>.ts` (smartlead, resend), seul à connaître son API, remplacé par un faux dans les tests. Une clé absente désactive la fonction (voir « Erreurs »).
-
-### Tests
-- Où va chaque test : rule `.claude/rules/tests.md`. Intégration : Supabase local démarré (`pnpm db:start`).
 
 ### Commits
 - Conventional commits en français : `feat(s07): import CSV`, `fix:`, `chore:`, `docs:`, `test(<id>): acceptance tests`.
@@ -487,7 +462,20 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 
 ### Zone rules
 
-| Zone | Paths | Rule | Summary |
-|---|---|---|---|
-| supabase | `**/src/lib/supabase/**` | .claude/rules/supabase.md | Fabriques de clients : `server` (RLS) par défaut, `admin` réservé aux webhooks et tâches de fond, types régénérés après migration |
-| tests | `**/*.test.ts`, `**/*.test.tsx`, `**/*.int.test.ts`, `**/e2e/**` | .claude/rules/tests.md | Unitaire à côté du fichier, intégration `.int.test.ts` sur Supabase local, E2E par story, `AC<n> — …` |
+Index complet et pistes AG-99 : `.claude/RULES-INDEX.md`. Intégration : Supabase local démarré (`pnpm db:start`).
+
+| Zone                 | Paths                                        | Rule                                             | Summary                                                                                     |
+| -------------------- | -------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| structure            | `src/**`                                     | .claude/rules/00-general/structure.md            | Couches et sens des dépendances, injection, alias `@/`, nommage, helpers, singletons        |
+| erreurs-et-logs      | `src/server/**`, `src/lib/**`                | .claude/rules/00-general/erreurs-et-logs.md      | Résultat typé ou exception, messages en français, intégration absente, logger, `requireEnv` |
+| vue-et-routes        | `src/app/**`                                 | .claude/rules/01-presentation/vue-et-routes.md   | Routes, lecture par service, Server Actions, formulaires, cache, webhooks                   |
+| services             | `src/server/services/**`                     | .claude/rules/02-services/services.md            | Un fichier par domaine, validation `zod`, policy avant d'agir                               |
+| policies             | `src/server/policies/**`                     | .claude/rules/02-services/policies.md            | Matrice rôle → actions sur l'objet précis, testée une fois                                  |
+| integrations         | `src/server/**`                              | .claude/rules/02-services/integrations.md        | Un adapter par service externe, clé absente, faux en test                                   |
+| supabase             | `src/lib/supabase/**`                        | .claude/rules/03-donnees/supabase.md             | Fabriques `server` (RLS) et `admin` (webhooks, tâches de fond), types régénérés             |
+| repositories         | `src/server/repositories/**`                 | .claude/rules/03-donnees/repositories.md         | Seul accès à la base, client en paramètre                                                   |
+| schema-et-migrations | `src/server/db/**`, `supabase/migrations/**` | .claude/rules/03-donnees/schema-et-migrations.md | Schéma Drizzle, RLS, contraintes SQL, migrations générées                                   |
+| tests-strategie      | `**/*.test.ts`, `e2e/**`                     | .claude/rules/tests/strategie.md                 | Définition de fini, niveau par couche, budget, rouge d'abord, neutralisation                |
+| tests-e2e            | `e2e/**`, `playwright.config.ts`             | .claude/rules/tests/01-presentation-e2e.md       | Un E2E par story, effet observé, au ship                                                    |
+| tests-unitaire       | `src/**/*.test.ts`, `vitest.config.ts`       | .claude/rules/tests/02-services-unitaire.md      | Policies et services, doubles simulés                                                       |
+| tests-integration    | `src/**/*.int.test.ts`                       | .claude/rules/tests/03-donnees-integration.md    | Repositories et RLS sur la base locale                                                      |
