@@ -3,7 +3,7 @@
 > One story = one shippable slice, written to be executed by an agent.
 > Id format: `s<number>-<short-slug>` — reused in every pipeline file and in the branch name.
 
-Ordre d'exécution : s01 → s25, dans l'ordre des numéros.
+Ordre d'exécution : s01 → s25, dans l'ordre des numéros, sauf s26 (juste après s02) et s27 (juste après s06).
 
 Vocabulaire commun à toutes les stories :
 - **Domaine** : un domaine d'affiliation, espace isolé (multi-tenant). Toutes les données (utilisateurs de domaine, listes, contacts, tags, campagnes) appartiennent à un domaine.
@@ -57,7 +57,7 @@ Source: docs/prd.md
 s01-admin-sign-in.
 
 ### Agentic notes
-- La suppression d'un domaine est hors périmètre.
+- La suppression définitive d'un domaine est hors périmètre ; l'archivage (suppression douce) arrive en s26 (intention i001).
 - L'unicité du nom ignore la casse (« Crypto » = « crypto »).
 - Code de domaine : 2 à 8 caractères, lettres majuscules et chiffres (par exemple `AWN`), unique. Il sert de préfixe aux campagnes Smartlead (s19) : le changer détacherait toutes ses campagnes, d'où AC4.
 - Toutes les données créées ensuite porteront une référence au domaine : c'est la base du cloisonnement de s06.
@@ -82,6 +82,7 @@ Source: docs/prd.md
 s02-manage-domains.
 
 ### Agentic notes
+- Le choix de domaine ne propose que les domaines actifs : utiliser la lecture partagée de s26 (AC5), un domaine archivé n'y apparaît jamais (intention i001).
 - Service d'envoi d'emails transactionnels à choisir à l'architecture (dépendance du PRD). Ne jamais envoyer de vrai email dans les tests : simuler l'envoi.
 - Si le fournisseur d'authentification retenu sait envoyer les invitations, l'utiliser plutôt que de construire un système de jetons maison.
 - Un utilisateur de domaine est rattaché à un seul domaine.
@@ -154,7 +155,7 @@ s05-domain-admin-users.
 
 ### Agentic notes
 - **Risque (complexité 4)** : brique multi-tenant, et critère de réussite n° 4 du PRD. La règle doit vivre au plus près des données (par exemple des règles d'accès par ligne si l'architecture retient Supabase), pour qu'une story future ne puisse pas l'oublier.
-- Les stories s07 à s25 ajoutent des données de domaine (listes, contacts, tags, webhooks, clés Smartlead, campagnes, sources génériques, liste de suppression, tâches d'import, instantanés) : chacune doit se placer sous cette règle, et la revue le vérifie.
+- Les stories s07 à s25 ajoutent des données de domaine (listes, contacts, tags, webhooks, clés Smartlead, campagnes, sources génériques, liste de suppression, tâches d'import, instantanés) : chacune doit se placer sous cette règle, et la revue le vérifie. À partir de s27, cette règle d'appartenance exclut aussi les domaines archivés (une seule fonction SQL) : les nouvelles tables en héritent sans rien ajouter.
 - AC4 se teste avec deux domaines et deux identités, pas en lisant le code.
 
 ## Story s07-import-csv — Import CSV d'une liste dans un domaine
@@ -177,6 +178,7 @@ Source: docs/prd.md
 s06-domain-isolation.
 
 ### Agentic notes
+- Le choix de domaine ne propose que les domaines actifs : utiliser la lecture partagée de s26 (AC5), un domaine archivé n'y apparaît jamais (intention i001).
 - Brique fichiers (upload et traitement de CSV).
 - Comparaison des emails : sans tenir compte de la casse ni des espaces autour (`Jean@X.com ` = `jean@x.com`).
 - Seule la colonne email est exigée. Si plusieurs colonnes sont candidates, l'utilisateur choisit laquelle. Les autres colonnes ne sont pas stockées (le PRD n'en parle pas).
@@ -203,6 +205,7 @@ Source: docs/prd.md
 s07-import-csv.
 
 ### Agentic notes
+- Le choix de domaine ne propose que les domaines actifs : utiliser la lecture partagée de s26 (AC5), un domaine archivé n'y apparaît jamais (intention i001).
 - Le filtre par tag arrive en s10 et s11 : prévoir l'emplacement, ne pas l'implémenter ici.
 - Pagination nécessaire : plusieurs milliers de contacts par domaine.
 - Aucun export CSV (hors périmètre).
@@ -297,6 +300,7 @@ Source: docs/prd.md
 s09-verify-emails (les statuts existent), s11-tag-contacts.
 
 ### Agentic notes
+- Le choix de domaine ne propose que les domaines actifs : utiliser la lecture partagée de s26 (AC5), un domaine archivé n'y apparaît jamais (intention i001).
 - Ce n'est pas l'import de s07 : aucun contact créé, aucune liste créée.
 - Les valeurs de statut acceptées sont les statuts de validité de s09. Le statut d'usage ne change que par les webhooks (s13, s18, s21), jamais par cet import.
 - Un statut corrigé à la main ne doit pas être écrasé par une nouvelle vérification (s09 AC2 ne renvoie déjà pas un contact vérifié).
@@ -392,6 +396,7 @@ Source: docs/prd.md
 s09-verify-emails, s13-smartlead-webhook.
 
 ### Agentic notes
+- Le choix de domaine ne propose que les domaines actifs : utiliser la lecture partagée de s26 (AC5), un domaine archivé n'y apparaît jamais (intention i001).
 - Des compteurs seulement : l'historique en courbe arrive en s25, et l'export PDF est hors périmètre. Le détail du dashboard sera défini plus tard par un intent.
 - Les compteurs sont calculés à partir des mêmes données que la liste des contacts (s08), sous la règle de s06.
 - C'est l'écran qui porte le signal de l'hypothèse du PRD.
@@ -415,6 +420,7 @@ Source: docs/prd.md
 s15-smartlead-push.
 
 ### Agentic notes
+- Le choix de domaine ne propose que les domaines actifs : utiliser la lecture partagée de s26 (AC5), un domaine archivé n'y apparaît jamais (intention i001).
 - Décision de l'admin central (06/12/2026) : pour l'instant, l'admin central configure tout Smartlead. Les admins de domaine ne gèrent pas les comptes.
 - La clé est un secret par domaine : stockage chiffré en base (ou coffre de secrets selon l'architecture), jamais renvoyée au navigateur après enregistrement.
 - Toutes les fonctions par API Smartlead (s15, s19, s20, s22) passent par une seule vérification « ce domaine a-t-il une clé ? ». Les webhooks (s13, s18) n'ont pas besoin de clé et restent actifs.
@@ -468,6 +474,8 @@ Source: docs/prd.md
 s17-smartlead-config.
 
 ### Agentic notes
+- À trancher ici (question ouverte reportée de l'intention i001) : le sort des campagnes Smartlead d'un domaine archivé.
+- Le choix de domaine ne propose que les domaines actifs : utiliser la lecture partagée de s26 (AC5), un domaine archivé n'y apparaît jamais (intention i001).
 - **Risque (complexité 4)** : intégration externe et synchronisation régulière. Endpoints repérés dans la doc Smartlead (`GET /campaigns/`, `GET /campaigns/{id}/statistics`, pagination `limit`/`offset`) : vérifier en recherche leur contenu exact, l'authentification et les limites de requêtes. Ne rien supposer.
 - Synchronisation planifiée (fréquence à fixer en plan) plus un bouton « rafraîchir ». Respecter les limites de débit de Smartlead.
 - Le code de domaine est fixe (s02 AC4) : un renommage ne détache aucune campagne.
@@ -518,6 +526,7 @@ Source: docs/prd.md
 s18-smartlead-engagement.
 
 ### Agentic notes
+- Le choix de domaine ne propose que les domaines actifs : utiliser la lecture partagée de s26 (AC5), un domaine archivé n'y apparaît jamais (intention i001).
 - **Risque (complexité 4)** : webhook entrant configurable, formats inconnus à l'avance. Le contenu reçu n'est jamais exécuté ni interprété autrement que par la correspondance définie ; un champ absent n'est jamais une erreur technique.
 - Couvre Instantly, Lemlist… sans connecteur dédié (exclusion du PRD).
 - Le point d'entrée est public : il ne renvoie jamais de données et ne révèle pas si un email existe (comme s13).
@@ -615,3 +624,55 @@ s16-dashboard, s18-smartlead-engagement.
 - Hors périmètre : exports PDF, analyses croisées (PRD). Seul l'historique hebdomadaire est inclus.
 - L'historique commence à la mise en production de cette story : pas de reconstitution du passé.
 - Tâche planifiée sur le VPS Hostinger (mécanisme à poser par l'architecture).
+
+## Story s26-archive-domain — Archivage et restauration d'un domaine
+Source: docs/intents/i001-archive-domain.md
+
+**As an** admin central **I want** to archive and restore a domain **so that** abandoned domains leave the list without losing their data.
+
+### Complexity
+2
+
+### Acceptance criteria
+- [ ] AC1 — L'admin central archive un domaine après une confirmation explicite : le domaine disparaît de la liste des domaines affichée par défaut. Annuler la confirmation ne change rien.
+- [ ] AC2 — Avec le filtre « archivés », la liste des domaines montre les domaines archivés, avec leur nom et leur code.
+- [ ] AC3 — L'admin central restaure un domaine archivé : il réapparaît dans la liste par défaut avec le même nom, le même code et toutes ses données rattachées inchangées.
+- [ ] AC4 — Créer un domaine, ou en renommer un, avec le nom (casse ignorée) ou le code d'un domaine archivé est refusé avec une erreur et ne modifie rien.
+- [ ] AC5 — La lecture partagée des domaines « proposables » (celle que tout choix de domaine utilise) ne renvoie aucun domaine archivé, et renvoie de nouveau un domaine restauré.
+
+### Dependencies
+s02-manage-domains.
+
+### Agentic notes
+- Suppression douce : une colonne nullable (date d'archivage) ajoutée à `domains`. Migration additive, jamais de `DELETE` ni de migration destructrice.
+- Les contraintes d'unicité de s02 portent sur tous les domaines, archivés compris (pas d'index partiel) : c'est ce qui réserve nom et code (AC4) et évite tout conflit à la restauration.
+- Avec s02, cette story complète le CRUD de référence que les agents copieront (objectif template) : créer, lister, renommer, archiver, restaurer. Garder le même découpage page → Server Action → service → policy → repository → base.
+- À exécuter juste après s02, avant s03.
+- AC5 fixe une seule lecture des domaines actifs, dans le service des domaines : tout choix de domaine construit ensuite (s03, s07, s08, s12, s16, s17, s19, s21) l'utilise, et sa story le rappelle dans ses notes. Testée ici une fois, au niveau service.
+- Les droits par rôle sur l'archivage (admin de domaine, users) sont dans s27 : ici, seul l'admin central existe.
+- Lève la note de s02 « la suppression d'un domaine est hors périmètre » (décision de périmètre de l'intention i001). L'accès des membres d'un domaine archivé est traité en s27.
+
+## Story s27-archived-domain-access — Archivage par l'admin de domaine et accès coupé
+Source: docs/intents/i001-archive-domain.md
+
+**As a** domain admin **I want** to archive my own domain, and its members to lose access while it is archived **so that** an abandoned domain is closed without losing its data.
+
+### Complexity
+3
+
+### Acceptance criteria
+- [ ] AC1 — L'admin de domaine archive son propre domaine après une confirmation explicite. Le serveur lui refuse l'archivage d'un autre domaine et toute restauration, sans rien modifier.
+- [ ] AC5 — Le serveur refuse l'archivage et la restauration à un user de domaine, sans rien modifier : seul l'admin central restaure.
+- [ ] AC2 — Un membre d'un domaine archivé qui se connecte ou ouvre une page de l'application voit le message « Ce domaine est archivé » et aucune donnée du domaine.
+- [ ] AC3 — Une requête faite avec l'identité d'un membre d'un domaine archivé, sur n'importe quelle table rattachée à ce domaine, ne renvoie aucune ligne et ne peut rien modifier (règle appliquée par la base).
+- [ ] AC4 — Après la restauration du domaine par l'admin central, ses membres retrouvent leur accès et leurs données à l'identique.
+
+### Dependencies
+s26-archive-domain, s05-domain-admin-users, s06-domain-isolation.
+
+### Agentic notes
+- La coupure vit dans les politiques RLS (comme le cloisonnement de s06), pas seulement dans le code : la règle d'appartenance au domaine vérifie aussi que le domaine n'est pas archivé. Une seule fonction SQL réutilisée par toutes les politiques, pour que chaque future table l'hérite.
+- AC3 se teste en intégration sur la base locale, avec un vrai membre du domaine archivé.
+- L'admin central n'est pas concerné par la coupure : il garde la main pour restaurer.
+- À exécuter après s06.
+- Reporté (question ouverte non bloquante de l'intention) : le sort des campagnes Smartlead d'un domaine archivé, à traiter avec s19.
