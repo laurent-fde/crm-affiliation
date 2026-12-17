@@ -4,7 +4,7 @@ validated: yes
 source: repo
 author: Laurent Fassert
 validated-by: Laurent Fassert
-validated-at: 2026-12-17T00:00:00Z
+validated-at: 2026-12-17T17:37:03Z
 ---
 # Intent — Archiver un domaine
 
@@ -30,7 +30,7 @@ Signal de succès : un domaine archivé n'apparaît plus, et sa restauration le 
 - Non bloquante, reportée : le sort des campagnes Smartlead d'un domaine archivé, à traiter avec s19.
 
 ## Scope decisions
-La note de s02-manage-domains « la suppression d'un domaine est hors périmètre » est levée au profit de l'archivage (suppression douce). Le PRD n'excluait pas la suppression : il reste inchangé.
+Le PRD exclut « Suppression de domaines » (section Out of scope). Cette exclusion est levée pour la seule suppression douce (archivage et restauration) ; la suppression définitive d'un domaine reste exclue. La note de s02-manage-domains est ajustée dans le même sens. Le texte du PRD reste inchangé : cette décision le complète.
 
 ## Origin
 Demande de Laurent du 2026-12-17 : objectif software factory, un CRUD de référence complet (avec le « D ») pour le template.
