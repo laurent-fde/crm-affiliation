@@ -19,10 +19,13 @@ Les rules sont génériques (aucun nom métier, exemples en `<domaine>`, `<servi
 | 03 Données | `03-donnees/schema-et-migrations.md` | `src/server/db/**`, `supabase/migrations/**` | Schéma Drizzle seule source, RLS, contraintes SQL, migrations générées |
 | Tests | `tests/strategie.md` | `**/*.test.ts`, `e2e/**` | Définition de fini, niveau par couche, budget, rouge d'abord, neutralisation |
 | Tests | `tests/01-presentation-e2e.md` | `e2e/**`, `playwright.config.ts` | Un E2E par story, effet observé, sélecteurs stables, au ship |
-| Tests | `tests/02-services-unitaire.md` | `src/**/*.test.ts`, `vitest.config.ts` | Policies et services, doubles simulés, ce que l'appelant reçoit |
-| Tests | `tests/03-donnees-integration.md` | `src/**/*.int.test.ts` | Repositories et RLS sur la base locale, appel direct |
+| Tests | `tests/01-presentation-adapters.md` | `src/app/**/*.test.ts` | Server Actions et routes : parsing, refus → 403 ou message une fois, webhook non authentifié, service simulé |
+| Tests | `tests/02-policies.md` | `src/server/policies/**/*.test.ts` | Matrice rôle → actions, une seule fois, sur l'objet précis |
+| Tests | `tests/02-services.md` | `src/server/services/**/*.test.ts`, `src/lib/**/*.test.ts`, `vitest.config.ts` | Une règle métier par test, repositories simulés, effet et absence d'écriture, helpers |
+| Tests | `tests/02-integrations.md` | `src/server/integrations/**/*.test.ts` | Clé absente → désactivée, faux service, vrais appels au smoke test |
+| Tests | `tests/03-donnees-integration.md` | `src/**/*.int.test.ts` | Repositories et RLS sur la base locale, appel direct, seulement ce que seul SQL prouve |
 
-Ancres provisoires (couches sans vrai fichier) : `vue-et-routes.md`, `services.md`, `policies.md`, `integrations.md`, `repositories.md`. La première story qui écrit un fichier dans la couche (s02) remplace l'ancre ; `integrations.md` resserre alors ses chemins sur `src/server/integrations/**`.
+Ancres provisoires (couches sans vrai fichier) : `vue-et-routes.md`, `services.md`, `policies.md`, `integrations.md`, `repositories.md`, et côté tests `tests/01-presentation-adapters.md`, `tests/02-policies.md`, `tests/02-integrations.md`. La première story qui écrit un fichier dans la couche (s02) remplace l'ancre ; `integrations.md` resserre alors ses chemins sur `src/server/integrations/**`.
 
 ## Pistes AG-99
 

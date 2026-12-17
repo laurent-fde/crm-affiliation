@@ -26,12 +26,15 @@ Puis : revue sans critique ouverte ; contrôle visuel en clair et en sombre, ave
 
 Chaque règle se teste une seule fois, à la couche où elle vit :
 
-| Couche                    | Niveau                                                                       | Rule                              |
-| ------------------------- | ---------------------------------------------------------------------------- | --------------------------------- |
-| Policies et services      | unitaire, repositories et adapters simulés                                   | `tests/02-services-unitaire.md`   |
-| Repositories, schéma, RLS | intégration sur la base locale                                               | `tests/03-donnees-integration.md` |
-| Parcours utilisateur      | un E2E par story, au ship                                                    | `tests/01-presentation-e2e.md`    |
-| Composants                | aucun, sauf logique propre à l'app, testée nulle part ailleurs, parcours clé | —                                 |
+| Couche                     | Niveau                                                                       | Rule                                |
+| -------------------------- | ---------------------------------------------------------------------------- | ----------------------------------- |
+| Server Actions et routes   | unitaire, service simulé                                                     | `tests/01-presentation-adapters.md` |
+| Policies                   | unitaire, sans double                                                        | `tests/02-policies.md`              |
+| Services et helpers        | unitaire, repositories et adapters simulés                                   | `tests/02-services.md`              |
+| Adapters externes          | unitaire, faux service                                                       | `tests/02-integrations.md`          |
+| Repositories, schéma, RLS  | intégration sur la base locale                                               | `tests/03-donnees-integration.md`   |
+| Parcours utilisateur       | un E2E par story, au ship                                                    | `tests/01-presentation-e2e.md`      |
+| Composants                 | aucun, sauf logique propre à l'app, testée nulle part ailleurs, parcours clé | `tests/01-presentation-adapters.md` |
 
 ## Règles à protéger
 
@@ -39,12 +42,12 @@ Un seul niveau par règle. État de chaque ligne : « à écrire » (par la stor
 
 | #   | Règle (story)                                                    | Si elle casse                    | Niveau                      | Fichier                                         | État      |
 | --- | ---------------------------------------------------------------- | -------------------------------- | --------------------------- | ----------------------------------------------- | --------- |
-| 1   | Matrice des 3 rôles → actions (s05)                              | Accès ouvert                     | Unitaire, policy            | `src/server/policies/<domaine>.test.ts`         | à écrire  |
+| 1   | Matrice des 3 rôles → actions, un fichier de policy par domaine fonctionnel (s03, s05, s07, s12, s14, s15, s17, s22, s27) | Accès ouvert | Unitaire, policy | `src/server/policies/<domaine>.test.ts` | à écrire  |
 | 2   | Le code court d'un domaine ne change jamais (s02)                | Campagnes Smartlead orphelines   | Unitaire, service           | `src/server/services/domains.test.ts`           | à écrire  |
 | 3   | Statut de validité déduit du résultat du vérificateur (s09)      | Faux « valide », envois en bounce | Unitaire, service          | `src/server/services/verification.test.ts`      | à écrire  |
-| 4   | Sans clé Smartlead, fonction désactivée sans erreur (s17)        | Plantage en pilote               | Unitaire, service           | `src/server/services/smartlead.test.ts`         | à écrire  |
+| 4   | Sans clé Smartlead, fonction désactivée sans erreur (s17)        | Plantage en pilote               | Unitaire, adapter           | `src/server/integrations/smartlead.test.ts`     | à écrire  |
 | 5   | Un email n'existe qu'une fois par domaine (s07)                  | Doublons, compteurs faux         | Intégration, contrainte SQL | `src/server/repositories/contacts.int.test.ts`  | à écrire  |
-| 6   | Un user du domaine A ne voit rien du domaine B (s06)             | Fuite de données                 | Intégration, RLS            | `src/server/repositories/contacts.int.test.ts`  | à écrire  |
+| 6   | Un user du domaine A ne voit rien du domaine B (s06)             | Fuite de données                 | Intégration, RLS            | `src/server/repositories/domains.int.test.ts`   | à écrire  |
 | 7   | Un webhook rejoué ne compte pas deux fois (s13)                  | Statut et compteurs faux         | Intégration, idempotence    | `src/server/repositories/webhooks.int.test.ts`  | à écrire  |
 | 8   | Un domaine archivé n'apparaît dans aucun choix de domaine (s26)  | Import dans un domaine mort      | Intégration, repository     | `src/server/repositories/domains.int.test.ts`   | à écrire  |
 | 9   | Un refus de policy devient un 403 ou un message, une seule fois  | Erreur 500, détail qui fuit      | Unitaire, action/route      | `src/app/<route>/actions.test.ts`               | à écrire  |
