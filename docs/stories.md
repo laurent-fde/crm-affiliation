@@ -3,7 +3,7 @@
 > One story = one shippable slice, written to be executed by an agent.
 > Id format: `s<number>-<short-slug>` — reused in every pipeline file and in the branch name.
 
-Ordre d'exécution : s01 → s25, dans l'ordre des numéros.
+Ordre d'exécution : s01 → s25, dans l'ordre des numéros, sauf s26 (juste après s02) et s27 (juste après s06).
 
 Vocabulaire commun à toutes les stories :
 - **Domaine** : un domaine d'affiliation, espace isolé (multi-tenant). Toutes les données (utilisateurs de domaine, listes, contacts, tags, campagnes) appartiennent à un domaine.
@@ -615,3 +615,53 @@ s16-dashboard, s18-smartlead-engagement.
 - Hors périmètre : exports PDF, analyses croisées (PRD). Seul l'historique hebdomadaire est inclus.
 - L'historique commence à la mise en production de cette story : pas de reconstitution du passé.
 - Tâche planifiée sur le VPS Hostinger (mécanisme à poser par l'architecture).
+
+## Story s26-archive-domain — Archivage et restauration d'un domaine
+Source: docs/intents/i001-archive-domain.md
+
+**As an** admin central **I want** to archive and restore a domain **so that** abandoned domains leave the list without losing their data.
+
+### Complexity
+2
+
+### Acceptance criteria
+- [ ] AC1 — L'admin central archive un domaine après une confirmation explicite : le domaine disparaît de la liste des domaines affichée par défaut. Annuler la confirmation ne change rien.
+- [ ] AC2 — Avec le filtre « archivés », la liste des domaines montre les domaines archivés, avec leur nom et leur code.
+- [ ] AC3 — L'admin central restaure un domaine archivé : il réapparaît dans la liste par défaut avec le même nom, le même code et toutes ses données rattachées inchangées.
+- [ ] AC4 — Créer un domaine, ou en renommer un, avec le nom (casse ignorée) ou le code d'un domaine archivé est refusé avec une erreur et ne modifie rien.
+- [ ] AC5 — Le serveur refuse l'archivage et la restauration à tout utilisateur qui n'est pas admin central, et ne modifie rien.
+
+### Dependencies
+s02-manage-domains.
+
+### Agentic notes
+- Suppression douce : une colonne nullable (date d'archivage) ajoutée à `domains`. Migration additive, jamais de `DELETE` ni de migration destructrice.
+- Les contraintes d'unicité de s02 portent sur tous les domaines, archivés compris (pas d'index partiel) : c'est ce qui réserve nom et code (AC4) et évite tout conflit à la restauration.
+- Avec s02, cette story complète le CRUD de référence que les agents copieront (objectif template) : créer, lister, renommer, archiver, restaurer. Garder le même découpage page → Server Action → service → policy → repository → base.
+- À exécuter juste après s02, avant s03.
+- Toute story qui propose ensuite un choix de domaine (invitation s03, imports…) exclut les domaines archivés.
+- Lève la note de s02 « la suppression d'un domaine est hors périmètre » (décision de périmètre de l'intention i001). L'accès des membres d'un domaine archivé est traité en s27.
+
+## Story s27-archived-domain-access — Accès coupé sur un domaine archivé
+Source: docs/intents/i001-archive-domain.md
+
+**As a** domain admin **I want** to archive my own domain, and its members to lose access while it is archived **so that** an abandoned domain is closed without losing its data.
+
+### Complexity
+3
+
+### Acceptance criteria
+- [ ] AC1 — L'admin de domaine archive son propre domaine après une confirmation explicite. Le serveur lui refuse l'archivage d'un autre domaine et toute restauration, sans rien modifier.
+- [ ] AC2 — Un membre d'un domaine archivé qui se connecte ou ouvre une page de l'application voit le message « Ce domaine est archivé » et aucune donnée du domaine.
+- [ ] AC3 — Une requête faite avec l'identité d'un membre d'un domaine archivé, sur n'importe quelle table rattachée à ce domaine, ne renvoie aucune ligne et ne peut rien modifier (règle appliquée par la base).
+- [ ] AC4 — Après la restauration du domaine par l'admin central, ses membres retrouvent leur accès et leurs données à l'identique.
+
+### Dependencies
+s26-archive-domain, s05-domain-admin-users, s06-domain-isolation.
+
+### Agentic notes
+- La coupure vit dans les politiques RLS (comme le cloisonnement de s06), pas seulement dans le code : la règle d'appartenance au domaine vérifie aussi que le domaine n'est pas archivé. Une seule fonction SQL réutilisée par toutes les politiques, pour que chaque future table l'hérite.
+- AC3 se teste en intégration sur la base locale, avec un vrai membre du domaine archivé.
+- L'admin central n'est pas concerné par la coupure : il garde la main pour restaurer.
+- À exécuter après s06.
+- Reporté (question ouverte non bloquante de l'intention) : le sort des campagnes Smartlead d'un domaine archivé, à traiter avec s19.

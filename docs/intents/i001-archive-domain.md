@@ -36,4 +36,4 @@ La note de s02-manage-domains « la suppression d'un domaine est hors périmètr
 Demande de Laurent du 2026-12-17 : objectif software factory, un CRUD de référence complet (avec le « D ») pour le template.
 
 ## Stories
-None
+s26-archive-domain, s27-archived-domain-access
