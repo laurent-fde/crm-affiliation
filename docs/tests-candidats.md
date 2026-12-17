@@ -142,7 +142,8 @@ Hors seed : une aide dans `src/test/` qui renvoie un client connecté par compte
 - **s22 AC6** : ne dit pas si un user voit la liste de suppression de son domaine.
 - **s05** : ne dit pas si un admin de domaine peut désactiver un autre admin de son domaine, ni se désactiver lui-même.
 - **s26** : la note dit « testée une fois, au niveau service » pour AC5, mais c'est une clause `archived_at IS NULL` → données (ligne 8 de `strategie.md`).
-- **s02 AC2** mêle le format (services) et l'unicité (données, `23505`) : le plan dit quelle partie va où.
+- **s02 AC2** mêle le format (services) et l'unicité (données, `23505`) : à réécrire en AC2 (vide ou mal formé, services) et AC2 bis (déjà utilisé, casse ignorée, données).
+- **s02 AC3** : son « nom déjà utilisé » est couvert par la contrainte d'AC2 bis ; AC3 ne garde que le renommage et le nom vide, pour ne pas tester la règle deux fois.
 - **s05 AC2, s14 AC3, s17 AC5** mêlent refus serveur et RLS : le plan répartit entre policies et données.
 
 Hors stories (garde-fous du dépôt, CI) : chores à venir, pas dans ce fichier.

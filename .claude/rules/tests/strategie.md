@@ -16,7 +16,7 @@ Une story est finie quand chaque contrôle ci-dessous est vert, au moment indiqu
 | 2   | Typage               | `pnpm typecheck`                     | une fois après la dernière modification, et au pre-commit |
 | 3   | Tests unitaires      | `pnpm test:unit`                     | ciblés par tâche, puis une fois à la fin                  |
 | 4   | Tests d'intégration  | `pnpm test:integration`              | Supabase local démarré, fin de story et pre-push          |
-| 5   | Migrations           | `pnpm db:check`                      | avant chaque commit                                       |
+| 5   | Migrations           | `pnpm db:check`                      | avant un commit qui touche le schéma (le pre-commit ne lance que `check-migrations.sh`, sans `drizzle-kit check`) |
 | 6   | Build                | `pnpm build`                         | pre-push et livraison                                     |
 | 7   | E2E de la story      | `pnpm e2e`                           | à la livraison seulement                                  |
 

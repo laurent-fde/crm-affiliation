@@ -69,3 +69,4 @@ Une rule de test par couche de l'architecture dans `.claude/rules/tests/` (leço
 5. [x] Mettre à jour `RULES-INDEX.md` et la table Zone rules d'`AGENTS.local.md`.
 6. [x] Réassembler `AGENTS.md` avec `install.sh`, puis lancer la vérification.
 7. [x] Appliquer l'ajout validé : `strategie.md` (lignes 1, 6, 8), `AGENTS.local.md` (Intégrations externes), `docs/tests-candidats.md`, puis réassembler `AGENTS.md`.
+8. [x] Corrections finales demandées par Laurent : s02 AC3 dans `docs/tests-candidats.md`, « ADR 001 à 013 » dans `AGENTS.local.md`, écart `db:check` dans `strategie.md` ; `AGENTS.md` réassemblé.

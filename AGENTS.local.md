@@ -166,7 +166,7 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 Le générique (couches, nommage, erreurs, données, tests) vit dans les rules par couche de `.claude/rules/`, indexées sous « Zone rules » : lire la rule d'une zone avant d'en modifier un fichier. Ici ne reste que le propre à ce projet.
 
 ### Stack et décisions
-- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 011). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
+- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 013). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
 - Décisions appliquées par les rules : autorisation en deux endroits, RLS et policies (ADR 010) ; schéma Drizzle et migrations (ADR 011) ; validation `zod` (ADR 012) ; logger `pino` (ADR 013, le réglage Next est à vérifier par la première story qui l'installe).
 - Cloisonnement : le périmètre est le domaine, colonne `domain_id` (le `<tenant>_id` des rules). Exemple de contrainte : unicité `(domain_id, lower(email))` sur les contacts. Exemple de nommage : `src/server/services/contacts.ts`.
 - Routes : connexion sur `/connexion`, exemple d'adresse `/domaines`. Seule exception au « pas de `fetch` du navigateur » : le temps réel de s24, qui écoute Supabase.
