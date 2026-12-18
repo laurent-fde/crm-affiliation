@@ -54,7 +54,7 @@ Un seul niveau par règle. État de chaque ligne : « à écrire » (par la stor
 | 10  | Un webhook non authentifié est refusé (s13)                      | N'importe qui marque « utilisé » | Unitaire, route             | `src/app/api/webhooks/<source>/route.test.ts`   | à écrire  |
 | 11  | Connexion de l'admin, arrivée sur le dashboard (s01)             | Personne n'entre                 | E2E, 1 scénario             | `e2e/s01-admin-sign-in.spec.ts`                 | à écrire  |
 | 12  | Import d'un CSV, contacts visibles dans la liste (s07)           | Boucle de valeur cassée          | E2E, 1 scénario             | `e2e/s07-import-csv.spec.ts`                    | à écrire  |
-| 13  | Bascule clair/sombre, rendu des écrans                           | Gêne visuelle                    | Contrôle visuel (captures)  | —                                               | à écrire  |
+| 13  | Bascule clair/sombre, rendu des écrans                           | Gêne visuelle                    | Contrôle visuel (captures)  | section « Contrôle visuel » ci-dessous          | à écrire  |
 
 ## Ce qu'on ne teste pas
 
@@ -83,9 +83,34 @@ Trace relevée par Laurent le 18/12/2026 (ST-04) :
 | `pnpm db:stop`, puis `pnpm test:integration`  | 1              | `AuthRetryableFetchError: fetch failed` |
 | `pnpm db:start`, puis `pnpm test:integration` | 0              | de nouveau vert                         |
 
+## Contrôle visuel
+
+- Quand : à chaque story avec écran, une fois, avant la revue.
+- Comment : l'agent ouvre l'écran avec Playwright (`UI check: browser via playwright`), une capture par thème et par format : clair et sombre × bureau (1440 × 900) et mobile (390 × 844), soit 4 captures par écran.
+- Où : les captures vont dans `.ztp/evidence/<id>/` (ignoré par git) ; la liste des défauts et leur sort va dans `docs/verif/<id>.md`.
+- Quoi : ce qui est cassé (texte coupé, débordement horizontal, bouton hors écran, contraste illisible, erreur dans la console). Rien n'est mesuré (règle du design system).
+- Ce qui n'a pas pu être vu se dit, écran par écran.
+- `toHaveScreenshot()` n'est pas utilisé tant que les écrans bougent.
+- Le contrôle visuel ne remplace pas l'E2E : le spec sur un effet reste prévu en s01 (connexion), et le scénario « enregistrement cassé → rouge » en s02.
+
+Trace de la première passe, le 18/12/2026 (page d'accueil `/`) :
+
+| Point vérifié                  | Résultat                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Captures                       | 4 : `accueil-{clair,sombre}-{bureau,mobile}.png` dans `.ztp/evidence/controle-visuel-accueil/` |
+| Réponse HTTP                   | 200 sur les 4                                                                                    |
+| Débordement horizontal         | aucun                                                                                            |
+| Erreurs console                | 0                                                                                                |
+| Titre                          | lisible et centré dans les deux thèmes                                                           |
+| Défaut 1                       | pas de bouton de bascule clair/sombre, l'app suit seulement `prefers-color-scheme` → design system |
+| Défaut 2                       | police Geist chargée par `layout.tsx` mais Arial imposé par `globals.css` → design system         |
+| Non vu                         | rien à cliquer, la page n'a qu'un titre : normal à ce stade                                      |
+
 ## Test humain
 
-Avant de livrer une story avec écran, Laurent parcourt l'écran en clair et en sombre et juge le sens du parcours et les textes.
+- Quel écran : chaque écran nouveau ou modifié par la story.
+- Quand : après la revue, avant le merge.
+- Ce que Laurent vérifie : le sens du parcours, les textes, l'action attendue évidente, le rendu en clair et en sombre.
 
 ## Méthode
 
