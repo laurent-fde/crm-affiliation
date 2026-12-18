@@ -69,6 +69,19 @@ Un seul niveau par règle. État de chaque ligne : « à écrire » (par la stor
 - Base locale Supabase (`pnpm db:start`), remise à zéro par `pnpm db:reset`, qui rejoue les migrations puis `supabase/seed.sql`.
 - Le seed est vide aujourd'hui. Les comptes de test de deux domaines sont à créer par s01, dans le seed.
 - Jamais de vrai compte ni de donnée réelle.
+- Base de test : Supabase local (Postgres), base `127.0.0.1:54322`, API `127.0.0.1:54321`, jamais un hôte distant.
+- Réinitialisation : `pnpm db:reset` (migrations puis `supabase/seed.sql`).
+- Provisoire : l'intégration porte sur la fabrique `createAdminClient()` en attendant le premier repository (s02). Le seed déterministe de deux domaines arrive avec s01 ; « relancé deux fois, même état » sera vérifié à ce moment.
+
+Trace relevée par Laurent le 18/12/2026 (ST-04) :
+
+| Commande                                      | Code de sortie | Résultat                                |
+| --------------------------------------------- | -------------- | --------------------------------------- |
+| `pnpm vitest run src/lib/env.test.ts` (ciblé) | 0              | 1 fichier                               |
+| `pnpm test:unit`                              | 0              | 37 passed                               |
+| `pnpm test:integration`                       | 0              | 1 passed                                |
+| `pnpm db:stop`, puis `pnpm test:integration`  | 1              | `AuthRetryableFetchError: fetch failed` |
+| `pnpm db:start`, puis `pnpm test:integration` | 0              | de nouveau vert                         |
 
 ## Test humain
 
