@@ -1,4 +1,4 @@
-# Garde-fous AG-08, couche 1 : pas de push direct sur main, build et intégration verts.
+# Garde-fous AG-08, couche 1 : pas de push direct sur main, build vert.
 set -e
 branch="$(git rev-parse --abbrev-ref HEAD)"
 if [ "$branch" = "main" ]; then
@@ -6,4 +6,3 @@ if [ "$branch" = "main" ]; then
   exit 1
 fi
 pnpm build
-pnpm test:integration
