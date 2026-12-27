@@ -1,6 +1,6 @@
 # ADR 006 — Tests : Vitest (unitaire et intégration sur un Supabase local), Playwright (E2E)
 
-- Status: accepted
+- Status: accepted, superseded in part by ADR 014 (lieu des tests d'intégration et de l'E2E : la CI, plus le poste)
 - Date: 2026-12-08
 - Scope: framing
 

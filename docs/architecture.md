@@ -1,13 +1,13 @@
 # Architecture — crm-affiliation
 
 ## Starting point
-Nouveau projet. Stack recommandée puis validée le 2026-12-08, voir `docs/decisions/` (ADR 001 à 011) et `docs/choix.md`.
+Nouveau projet. Stack recommandée puis validée le 2026-12-08, voir `docs/decisions/` (ADR 001 à 014) et `docs/choix.md`.
 
 ## Stack
 | Brique | Choix | ADR |
 |---|---|---|
 | Langage, framework | TypeScript strict, Next.js 16 (App Router), React 19, Tailwind CSS 4 | 001 |
-| Base, auth, temps réel | Supabase Cloud (Postgres, Auth, RLS, Realtime) ; Supabase local en dev (`supabase start` via OrbStack) | 002 |
+| Base, auth, temps réel | Supabase Cloud (Postgres, Auth, RLS, Realtime) ; aucun Supabase local, `pnpm dev` parle à ce projet | 002, 014 |
 | Autorisation | RLS par domaine + matrice des rôles dans `src/server/policies/` | 010 |
 | Schéma et migrations | Drizzle (`src/server/db/schema.ts`), migrations générées par drizzle-kit dans `supabase/migrations/`, appliquées par le CLI Supabase | 011 |
 | Requêtes | `@supabase/ssr` / `@supabase/supabase-js`, typés par `supabase gen types` (RLS sur chaque requête) | 011 |
@@ -15,7 +15,7 @@ Nouveau projet. Stack recommandée puis validée le 2026-12-08, voir `docs/decis
 | Logs | `pino`, une instance dans `src/lib/logger.ts`, champs sensibles masqués (`redact`) | 013 |
 | Hébergement | Image Docker `standalone` sur le VPS Hostinger, derrière Caddy, déployée par GitHub Actions | 004 |
 | E-mails transactionnels | Resend en SMTP de Supabase Auth, domaine d'envoi `affi.organisationvirtuelle.com` | 009 (remplace 005, 007 et 008) |
-| Tests | Vitest (projets `unit` et `integration`), Playwright (Chromium) | 006 |
+| Tests | Vitest (projets `unit` et `integration`), Playwright (Chromium) ; intégration et E2E dans la CI, sur un Supabase temporaire | 006, 014 |
 | Paquets | pnpm | 001 |
 
 Décidé par les stories concernées, pas par la fondation : la file d'attente des tâches de fond (s23 imports, s19 synchro, s25 instantanés ; piste pg-boss dans un second conteneur), le service de vérification d'emails (s09).
@@ -33,12 +33,12 @@ src/
     supabase/          fabriques de clients : server.ts (RLS, utilisateur), admin.ts (clé secrète, contourne le RLS)
     env.ts             lecture stricte des variables d'environnement
   test/                aides de test
-supabase/              config locale, migrations/ (générées par drizzle-kit, + meta/ de suivi Drizzle), seed.sql (local uniquement)
+supabase/              config du Supabase temporaire de la CI, migrations/ (générées par drizzle-kit, + meta/ de suivi Drizzle), seed.sql (CI uniquement)
 drizzle.config.ts      configuration drizzle-kit (génération seulement)
 e2e/                   specs Playwright
 deploy/                compose.yml et Caddyfile du VPS
 scripts/               smoke.sh, check-migrations.sh
-.github/workflows/     deploy.yml
+.github/workflows/     ci.yml (vérifications de chaque PR), deploy.yml (appelle ci.yml, puis déploie)
 ```
 
 ## Patterns & conventions
@@ -63,7 +63,7 @@ Chaque table qui porte `domain_id` a ses politiques RLS : un membre ne lit et n'
 
 ## Integration points
 - **Authentification** : Supabase Auth (email + mot de passe, invitation, réinitialisation), session en cookies via `@supabase/ssr`. Pas d'inscription publique.
-- **E-mails** : Resend via le SMTP de Supabase Auth ; Mailpit en local (`http://127.0.0.1:54324`).
+- **E-mails** : Resend via le SMTP de Supabase Auth . Depuis le poste, un e-mail d'authentification part donc pour de vrai ; dans la CI, Mailpit est exclu tant qu'aucun test ne lit d'e-mail.
 - **Smartlead** : webhooks entrants (`src/app/api/webhooks/**`, client admin, authentification du webhook à vérifier en recherche) et API sortante, avec une clé par domaine.
 - **Source générique de webhooks** : s21.
 - **Vérification d'emails** : service externe choisi en s09.

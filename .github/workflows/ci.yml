@@ -1,0 +1,92 @@
+name: ci
+
+# Vérifie chaque PR, et sert de porte d'entrée au déploiement (appelé par deploy.yml).
+on:
+  pull_request:
+    branches: [main] # branche cible du projet
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Valeurs propres au projet.
+env:
+  NODE_VERSION: 24
+  # Services Supabase que les tests n'utilisent pas : moins d'images à télécharger.
+  # En retirer un dès qu'un test en a besoin (ex. : mailpit pour lire un e-mail, realtime pour le temps réel).
+  SUPABASE_EXCLUDE: realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # le garde-fou des migrations compare avec la base
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm format:check
+      - run: pnpm test:unit
+      - name: Garde-fou des migrations
+        env:
+          # PR : sa branche cible. Push sur la branche principale : le commit précédent.
+          BASE: ${{ github.base_ref && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
+        run: bash scripts/check-migrations.sh "$BASE"
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Démarrer le Supabase temporaire (migrations et seed compris)
+        # La sortie contient les clés : elle n'est montrée qu'en cas d'échec du démarrage.
+        run: |
+          log="$RUNNER_TEMP/supabase-start.log"
+          pnpm exec supabase start --exclude "$SUPABASE_EXCLUDE" >"$log" 2>&1 || { cat "$log"; exit 1; }
+
+      - name: Exporter les variables du Supabase temporaire
+        id: base
+        run: |
+          status="$RUNNER_TEMP/supabase-status.env"
+          pnpm exec supabase status --output env >"$status" 2>/dev/null
+          . "$status"
+          : "${API_URL:?absent de supabase status}"
+          : "${PUBLISHABLE_KEY:?absent de supabase status}"
+          : "${SECRET_KEY:?absent de supabase status}"
+          echo "::add-mask::$SECRET_KEY"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+          } >>"$GITHUB_ENV"
+
+      - run: pnpm test:integration
+
+      # Même si un test échoue : les types générés servent à corriger la branche.
+      - name: Types de la base à jour
+        id: types
+        if: ${{ !cancelled() && steps.base.outcome == 'success' }}
+        run: pnpm db:types:check
+      - name: Publier les types générés
+        if: ${{ !cancelled() && steps.types.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-types
+          path: src/lib/supabase/database.types.ts
+
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e

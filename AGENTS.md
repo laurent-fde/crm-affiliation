@@ -310,7 +310,7 @@ Critical fix loops: 2
 Major fix loops:   1
 Verification mode: record
 Full suite:        execute-end
-E2E stage:         ship
+E2E stage:         ci
 E2E scope:         story
 E2E smoke:         —
 E2E targets:       chromium
@@ -319,8 +319,8 @@ Issue tracker:     github
 Worktree root:     .worktrees/
 Sandbox port base: 3000
 Sandbox vars:      —
-Sandbox schema:    supabase/migrations/
-Sandbox reset:     pnpm db:reset
+Sandbox schema:    —
+Sandbox reset:     —
 Intent source:     repo
 Intent read:       —
 Intent write:      —
@@ -444,7 +444,7 @@ command/script must be trusted and outside the replay; use `ZTP_EVAL_SOURCE` to 
 Le générique (couches, nommage, erreurs, données, tests) vit dans les rules par couche de `.claude/rules/`, indexées sous « Zone rules » : lire la rule d'une zone avant d'en modifier un fichier. Ici ne reste que le propre à ce projet.
 
 ### Stack et décisions
-- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 013). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
+- Next.js 16 (App Router), TypeScript strict, Tailwind 4, Supabase (ADR 001 à 014). Cette version de Next a des API qui diffèrent des connaissances d'entraînement : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.
 - Décisions appliquées par les rules : autorisation en deux endroits, RLS et policies (ADR 010) ; schéma Drizzle et migrations (ADR 011) ; validation `zod` (ADR 012) ; logger `pino` (ADR 013, le réglage Next est à vérifier par la première story qui l'installe).
 - Cloisonnement : le périmètre est le domaine, colonne `domain_id` (le `<tenant>_id` des rules). Exemple de contrainte : unicité `(domain_id, lower(email))` sur les contacts. Exemple de nommage : `src/server/services/contacts.ts`.
 - Routes : connexion sur `/connexion`, exemple d'adresse `/domaines`. Seule exception au « pas de `fetch` du navigateur » : le temps réel de s24, qui écoute Supabase.
@@ -455,6 +455,7 @@ Le générique (couches, nommage, erreurs, données, tests) vit dans les rules p
 - Chaque PR qui contient une migration la résume en français (tables, contraintes, qui a le droit de quoi) : Laurent ne lit pas le SQL, il valide ce résumé.
 - Variables d'environnement : documentées dans `.env.example`, valeurs dans `.env.local` (jamais commité).
 - Fichiers secrets `.env*` (sauf `.env.example`) : l'agent ne les lit, ne les affiche et ne les modifie jamais, ni par ses outils ni par le terminal. La seule action permise est la copie de `.env.local` dans un worktree (`cp <…>/.env.local .worktrees/<id>/`) ; le hook `.claude/hooks/protect-env.sh` bloque tout le reste.
+- Aucun Supabase local (ADR 014) : `pnpm dev` parle à la base de **production**. Les tests qui écrivent (`pnpm test:integration`, `pnpm e2e`) ne tournent que dans la CI, sur un Supabase temporaire. L'agent n'écrit jamais dans la base distante depuis le poste.
 
 ### Commits
 - Conventional commits en français : `feat(s07): import CSV`, `fix:`, `chore:`, `docs:`, `test(<id>): acceptance tests`.
@@ -462,7 +463,7 @@ Le générique (couches, nommage, erreurs, données, tests) vit dans les rules p
 
 ### Zone rules
 
-Index complet et pistes AG-99 : `.claude/RULES-INDEX.md`. Intégration : Supabase local démarré (`pnpm db:start`).
+Index complet et pistes AG-99 : `.claude/RULES-INDEX.md`. Intégration et E2E : dans la CI seulement (ADR 014).
 
 | Zone                 | Paths                                                                          | Rule                                             | Summary                                                                                     |
 | -------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -476,9 +477,9 @@ Index complet et pistes AG-99 : `.claude/RULES-INDEX.md`. Intégration : Supabas
 | repositories         | `src/server/repositories/**`                                                   | .claude/rules/03-donnees/repositories.md         | Seul accès à la base, client en paramètre                                                   |
 | schema-et-migrations | `src/server/db/**`, `supabase/migrations/**`                                   | .claude/rules/03-donnees/schema-et-migrations.md | Schéma Drizzle, RLS, contraintes SQL, migrations générées                                   |
 | tests-strategie      | `**/*.test.ts`, `e2e/**`                                                       | .claude/rules/tests/strategie.md                 | Définition de fini, niveau par couche, budget, rouge d'abord, neutralisation                |
-| tests-e2e            | `e2e/**`, `playwright.config.ts`                                               | .claude/rules/tests/01-presentation-e2e.md       | Un E2E par story, effet observé, au ship                                                    |
+| tests-e2e            | `e2e/**`, `playwright.config.ts`                                               | .claude/rules/tests/01-presentation-e2e.md       | Un E2E par story, effet observé, dans la CI                                                 |
 | tests-adapters       | `src/app/**/*.test.ts`                                                         | .claude/rules/tests/01-presentation-adapters.md  | Parsing, refus → 403 ou message une fois, webhook non authentifié                           |
 | tests-policies       | `src/server/policies/**/*.test.ts`                                             | .claude/rules/tests/02-policies.md               | Matrice rôle → actions, une fois, sur l'objet précis                                        |
 | tests-services       | `src/server/services/**/*.test.ts`, `src/lib/**/*.test.ts`, `vitest.config.ts` | .claude/rules/tests/02-services.md               | Une règle métier par test, repositories simulés, effet et absence d'écriture                |
 | tests-integrations   | `src/server/integrations/**/*.test.ts`                                         | .claude/rules/tests/02-integrations.md           | Clé absente → désactivée, faux service, vrais appels au smoke test                          |
-| tests-integration    | `src/**/*.int.test.ts`                                                         | .claude/rules/tests/03-donnees-integration.md    | Repositories et RLS sur la base locale                                                      |
+| tests-integration    | `src/**/*.int.test.ts`                                                         | .claude/rules/tests/03-donnees-integration.md    | Repositories et RLS sur le Supabase temporaire de la CI                                     |

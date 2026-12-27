@@ -1,5 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// `pnpm dev` parle à la base de production sur le poste (ADR 014) : l'E2E ne tourne qu'en CI.
+if (!process.env.CI) {
+  throw new Error(
+    "E2E refusé hors de la CI : sur le poste, l'application parle à la base de production. " +
+      "Pousse la branche et ouvre une PR : le job « integration » de ci.yml lance l'E2E.",
+  );
+}
+
 const port = Number(process.env.PORT ?? 3000);
 const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${port}`;
 
