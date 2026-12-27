@@ -52,7 +52,7 @@ Ne plus avoir de Supabase local sur le poste (OrbStack supprimé) : le projet Su
 
 ## Tasks (ordered)
 
-1. [ ] Scripts, gardes de tests, hook pre-push, commentaires de configuration. Reste : `.husky/pre-push` (dossier protégé contre les agents, ligne `pnpm test:integration` à retirer par Laurent).
+1. [x] Scripts, gardes de tests, hook pre-push (modifié par Laurent), commentaires de configuration.
 2. [x] `ci.yml`, puis branchement de `deploy.yml`.
 3. [x] ADR 014, réglages, rules, README et docs.
 4. [x] Vérifications, puis commit.
