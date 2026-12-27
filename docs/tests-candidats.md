@@ -65,7 +65,7 @@ ou données).
 
 ## Données SQL — `src/server/repositories/<domaine>.int.test.ts`
 
-Rule : `tests/03-donnees-integration.md`. Base locale, client connecté par compte du seed.
+Rule : `tests/03-donnees-integration.md`. Supabase temporaire de la CI, client connecté par compte du seed.
 
 | Story / AC | Nom | Fichier | Assertion (effet + absence d'effet) | Risque |
 | --- | --- | --- | --- | --- |
@@ -126,7 +126,7 @@ Pas d'E2E : s02, s04, s08, s15, s16, s17, s19, s20, s22, s23, s24, s26.
 UUID fixes, mots de passe connus, enrichi story par story :
 
 - s01-s02 : central (`domain_id` nul), admin A, user A, admin B ;
-- s05 : un user A à désactiver (remis en état par `pnpm db:reset`) ;
+- s05 : un user A à désactiver (état neuf à chaque run de la CI) ;
 - s26-s27 : domaine C archivé, avec un membre et une ligne ;
 - s07 : même email dans A et B ; un contact A déjà valide et utilisé ;
 - s10-s11 : un tag de A posé sur une liste et un contact ;

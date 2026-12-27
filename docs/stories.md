@@ -672,7 +672,7 @@ s26-archive-domain, s05-domain-admin-users, s06-domain-isolation.
 
 ### Agentic notes
 - La coupure vit dans les politiques RLS (comme le cloisonnement de s06), pas seulement dans le code : la règle d'appartenance au domaine vérifie aussi que le domaine n'est pas archivé. Une seule fonction SQL réutilisée par toutes les politiques, pour que chaque future table l'hérite.
-- AC3 se teste en intégration sur la base locale, avec un vrai membre du domaine archivé.
+- AC3 se teste en intégration sur le Supabase temporaire de la CI, avec un vrai membre du domaine archivé.
 - L'admin central n'est pas concerné par la coupure : il garde la main pour restaurer.
 - À exécuter après s06.
 - Reporté (question ouverte non bloquante de l'intention) : le sort des campagnes Smartlead d'un domaine archivé, à traiter avec s19.

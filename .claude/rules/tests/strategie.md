@@ -15,10 +15,10 @@ Une story est finie quand chaque contrôle ci-dessous est vert, au moment indiqu
 | 1   | Lint et format       | `pnpm lint`, `pnpm format:check`     | pre-commit                                                |
 | 2   | Typage               | `pnpm typecheck`                     | une fois après la dernière modification, et au pre-commit |
 | 3   | Tests unitaires      | `pnpm test:unit`                     | ciblés par tâche, puis une fois à la fin                  |
-| 4   | Tests d'intégration  | `pnpm test:integration`              | Supabase local démarré, fin de story et pre-push          |
+| 4   | Tests d'intégration  | `pnpm test:integration`              | dans la CI, sur chaque PR (Supabase temporaire)           |
 | 5   | Migrations           | `pnpm db:check`                      | avant un commit qui touche le schéma (le pre-commit ne lance que `check-migrations.sh`, sans `drizzle-kit check`) |
 | 6   | Build                | `pnpm build`                         | pre-push et livraison                                     |
-| 7   | E2E de la story      | `pnpm e2e`                           | à la livraison seulement                                  |
+| 7   | E2E de la story      | `pnpm e2e`                           | dans la CI, sur chaque PR                                 |
 
 Puis : revue sans critique ouverte ; contrôle visuel en clair et en sombre, avec captures ; test humain (plus bas).
 
@@ -32,8 +32,8 @@ Chaque règle se teste une seule fois, à la couche où elle vit :
 | Policies                   | unitaire, sans double                                                        | `tests/02-policies.md`              |
 | Services et helpers        | unitaire, repositories et adapters simulés                                   | `tests/02-services.md`              |
 | Adapters externes          | unitaire, faux service                                                       | `tests/02-integrations.md`          |
-| Repositories, schéma, RLS  | intégration sur la base locale                                               | `tests/03-donnees-integration.md`   |
-| Parcours utilisateur       | un E2E par story, au ship                                                    | `tests/01-presentation-e2e.md`      |
+| Repositories, schéma, RLS  | intégration sur le Supabase temporaire de la CI                              | `tests/03-donnees-integration.md`   |
+| Parcours utilisateur       | un E2E par story, dans la CI                                                 | `tests/01-presentation-e2e.md`      |
 | Composants                 | aucun, sauf logique propre à l'app, testée nulle part ailleurs, parcours clé | `tests/01-presentation-adapters.md` |
 
 ## Règles à protéger
@@ -66,14 +66,14 @@ Un seul niveau par règle. État de chaque ligne : « à écrire » (par la stor
 
 ## Données de test
 
-- Base locale Supabase (`pnpm db:start`), remise à zéro par `pnpm db:reset`, qui rejoue les migrations puis `supabase/seed.sql`.
+- Supabase temporaire, créé vide par la CI à chaque run (`supabase start`, qui joue les migrations puis `supabase/seed.sql`) et détruit avec le job (ADR 014).
 - Le seed est vide aujourd'hui. Les comptes de test de deux domaines sont à créer par s01, dans le seed.
 - Jamais de vrai compte ni de donnée réelle.
-- Base de test : Supabase local (Postgres), base `127.0.0.1:54322`, API `127.0.0.1:54321`, jamais un hôte distant.
-- Réinitialisation : `pnpm db:reset` (migrations puis `supabase/seed.sql`).
+- Sur la machine de la CI : base `127.0.0.1:54322`, API `127.0.0.1:54321`. Jamais un hôte distant : `pnpm test:integration` le refuse, et `pnpm e2e` refuse de tourner hors de la CI.
+- Réinitialisation : aucune commande, chaque run repart de zéro.
 - Provisoire : l'intégration porte sur la fabrique `createAdminClient()` en attendant le premier repository (s02). Le seed déterministe de deux domaines arrive avec s01 ; « relancé deux fois, même état » sera vérifié à ce moment.
 
-Trace relevée par Laurent le 18/12/2026 (ST-04) :
+Trace relevée par Laurent le 18/12/2026 (ST-04). Historique : elle date du Supabase local, retiré le 27/12/2026 (ADR 014) ; `pnpm db:start` et `pnpm db:stop` n'existent plus.
 
 | Commande                                      | Code de sortie | Résultat                                |
 | --------------------------------------------- | -------------- | --------------------------------------- |
@@ -118,6 +118,6 @@ Trace de la première passe, le 18/12/2026 (page d'accueil `/`) :
 - Budget : `Test budget` de `AGENTS.local.md`, par story. Une story qui en demande plus s'arrête ; le plan ne relève jamais le budget.
 - Rouge d'abord : le test d'acceptation échoue sur son assertion avant tout code (jamais sur un import ou un setup cassé), puis il est gelé ; un test gelé ne se modifie plus, un test jugé faux se signale.
 - Neutralisation : supprime la règle que le test nomme, il doit devenir rouge. Un test qui reste vert sans la règle est pire que pas de test.
-- Chaque commande une seule fois : tests ciblés par tâche (`pnpm vitest run <fichiers>`), suite complète une fois, E2E et build au ship.
+- Chaque commande une seule fois : tests ciblés par tâche (`pnpm vitest run <fichiers>`), suite complète une fois, intégration et E2E dans la CI, build au ship.
 
 Anchor: src/lib/env.test.ts

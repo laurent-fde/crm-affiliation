@@ -25,6 +25,8 @@ export default defineConfig({
         test: {
           name: "integration",
           include: ["src/**/*.int.test.ts"],
+          // Refuse de démarrer si la base visée n'est pas locale (ADR 014).
+          globalSetup: ["./src/test/integration-local-only.ts"],
           environment: "node",
           fileParallelism: false,
         },

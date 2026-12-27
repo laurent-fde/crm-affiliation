@@ -10,7 +10,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verifications:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: verifications
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,9 +31,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint && pnpm typecheck && pnpm test:unit
-      - name: Garde-fou des migrations
-        run: bash scripts/check-migrations.sh HEAD~1
 
       - uses: docker/login-action@v3
         with:

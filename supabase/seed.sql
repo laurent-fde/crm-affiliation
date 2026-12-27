@@ -1,2 +1,2 @@
--- Données de départ du Supabase LOCAL, rejouées par `pnpm db:reset` après les migrations.
+-- Données de départ du Supabase TEMPORAIRE de la CI, jouées par `supabase start` après les migrations.
 -- Jamais appliqué en production. Aucune donnée réelle ni secret ici.

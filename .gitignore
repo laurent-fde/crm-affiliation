@@ -46,7 +46,7 @@ next-env.d.ts
 
 !.env.example
 
-# supabase local
+# supabase (fichiers temporaires du CLI)
 /supabase/.temp/
 /supabase/.branches/
 

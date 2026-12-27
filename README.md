@@ -41,33 +41,30 @@ Next.js 16 + TypeScript, Supabase (Postgres, Auth, RLS, Realtime), Tailwind 4, V
 Déployé en Docker sur un VPS Hostinger, par GitHub Actions. Choix et raisons : [docs/choix.md](docs/choix.md).
 
 ## Installer et démarrer
-Prérequis : Node 24+, pnpm, OrbStack (ou Docker) pour le Supabase local.
+Prérequis : Node 24+, pnpm. La base est le projet Supabase Cloud : rien à installer pour elle.
 
 ```bash
 pnpm install
-pnpm db:start                 # Supabase local : API :54321, Studio :54323, e-mails (Mailpit) :54324
-cp .env.example .env.local    # puis y coller les clés affichées par : pnpm exec supabase status
+cp .env.example .env.local    # puis y coller l'URL et les clés du projet Supabase Cloud
 pnpm dev                      # http://127.0.0.1:3000
 ```
+**Attention** : `pnpm dev` lit et écrit dans la base de production ([ADR 014](docs/decisions/014-supabase-distant-seul.md)).
 
 ## Tests et contrôles
 ```bash
-pnpm test                     # tous les tests Vitest (unitaires + intégration ; Supabase local démarré)
-pnpm test:unit                # unitaires seuls
-pnpm test:integration         # intégration sur le Supabase local
+pnpm test                     # tests unitaires (comme pnpm test:unit)
 pnpm vitest run <fichier>     # un seul fichier
-pnpm e2e                      # Playwright (Chromium) ; la première fois : pnpm exec playwright install chromium
 pnpm typecheck && pnpm lint && pnpm format:check
 pnpm build
 ```
+Les tests d'intégration (`pnpm test:integration`) et l'E2E (`pnpm e2e`) écrivent en base : ils ne tournent que dans GitHub Actions (`.github/workflows/ci.yml`), à chaque PR, sur un Supabase temporaire. Sur le poste, ils refusent de démarrer.
 
 ## Migrations de base
 ```bash
 pnpm db:migration <nom>   # génère la migration depuis src/server/db/schema.ts (Drizzle)
 pnpm db:migration:sql <nom>  # fichier SQL vide, pour une fonction, un trigger ou le temps réel
-pnpm db:reset             # rejoue toutes les migrations + seed sur le Supabase local
-pnpm db:types             # régénère les types TypeScript depuis le schéma
 pnpm db:check             # aucune migration existante modifiée, aucune destructrice non approuvée, suivi Drizzle cohérent
-pnpm db:types:check       # les types commités sont à jour
 ```
+La CI rejoue les migrations sur un Supabase temporaire et vérifie les types commités (`pnpm db:types:check`). S'ils diffèrent, elle publie les bons dans l'artefact `database-types`, à commiter.
+
 En production, les migrations ne passent que par la CI, au merge sur `main`.
